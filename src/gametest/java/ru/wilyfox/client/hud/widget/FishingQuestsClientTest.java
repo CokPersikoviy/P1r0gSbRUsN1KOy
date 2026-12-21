@@ -81,6 +81,45 @@ public final class FishingQuestsClientTest implements FabricClientGameTest {
                 if (text(widget).size() != 1) fail("Empty setup did not remove general quests independently of hourly quests");
                 SocialProtocolFixture.clearQuests();
                 if (!text(widget).isEmpty()) fail("Cleared quests remained in the HUD outside the editor");
+                var many = new java.util.ArrayList<DwQuest>();
+                for (int n = 1; n <= 36; n++) {
+                    many.add(new DwQuest("fish-" + n, DwQuest.Dimension.OVERWORLD, DwQuest.Category.FISHING,
+                            "Одноразовое задание №" + n, "Выловить рыбу x64 на локации Городские каналы",
+                            n == 15 ? 37 : 0, 64));
+                }
+                SocialProtocolFixture.quests(many);
+                var first = widget.page();
+                if (!first.rows().getFirst().lines().getFirst().text().endsWith("№15"))
+                    fail("A started quest was buried under untouched quests");
+                var seen = new java.util.HashSet<String>();
+                for (int i = 0; i < first.count(); i++) {
+                    var page = widget.page();
+                    if (page.rows().isEmpty() || page.rows().size() > 3 || page.footer().isBlank())
+                        fail("Invalid quest page");
+                    for (var row : page.rows()) seen.add(row.lines().getFirst().text());
+                    if (page.y() + widget.getHeight() > client.getWindow().getGuiScaledHeight()) fail("Quest list overflow");
+                    if (!widget.scroll(-1)) fail("Could not scroll a long quest list");
+                }
+                if (seen.size() != 36) fail("Some quests were unreachable");
+                widget.setScale(3);
+                widget.setStartY(5000);
+                if (widget.page().y() + widget.getHeight() > client.getWindow().getGuiScaledHeight()
+                        || widget.page().x() + widget.getWidth() > client.getWindow().getGuiScaledWidth())
+                    fail("Scaled quests overflow the screen");
+                SocialProtocolFixture.quests(List.of(many.getFirst()));
+                if (widget.page().rows().size() != 1 || widget.scroll(1)) fail("Short list kept an invalid page");
+                SocialProtocolFixture.quests(many);
+            });
+            context.waitTicks(10);
+            context.takeScreenshot("fishing-quests-many");
+            context.runOnClient(client -> {
+                var hud = ru.wilyfox.client.Client.getInstance().getHudRenderer();
+                var live = hud.getWidgets().stream().filter(FishingQuestsWidget.class::isInstance)
+                        .map(FishingQuestsWidget.class::cast).findFirst().orElseThrow();
+                var p = live.page();
+                if (!hud.scrollFishingQuests(p.x() + 6, p.y() + 6, -1) || !live.page().footer().startsWith("2/"))
+                    fail("HUD did not forward wheel input to the visible quest page");
+                hud.scrollFishingQuests(live.page().x() + 6, live.page().y() + 6, 1);
             });
         } finally {
             context.runOnClient(client -> {

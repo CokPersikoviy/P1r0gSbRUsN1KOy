@@ -500,6 +500,11 @@ public class HudRenderer {
                 ? placed.getConfigKey() : widget.getClass().getSimpleName();
     }
 
+    public boolean scrollFishingQuests(double x, double y, double delta) {
+        return !editing && !settingsOpen && findTopHoveredWidget(x, y)
+                instanceof ru.wilyfox.client.hud.widget.FishingQuestsWidget quests && quests.scroll(delta);
+    }
+
     public ru.wilyfox.client.hud.widget.ChatWidget chatWidgetAt(double x, double y) {
         if (editing || settingsOpen) return null;
         Widget widget = findTopHoveredWidget(x, y);

@@ -87,6 +87,21 @@ public final class BackendSocialClient {
     }
 
     public static String statusText() { return DEFAULT.status; }
+    public static CompletableFuture<String> requestDebts(String scope, String json) {
+        var client = DEFAULT;
+        if (client.socket == null || !scope.equals(client.scope) || !diagnosticAuthorizationReady())
+            return CompletableFuture.failedFuture(new IOException("No clan session"));
+        var request = HttpRequest.newBuilder(client.backend.resolve("/v1/clan/debts"))
+                .timeout(Duration.ofSeconds(7)).header("Authorization", "Bearer " + client.accessToken)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json)).build();
+        return HTTP.sendAsync(request, HttpResponse.BodyHandlers.ofString()).thenApply(response -> {
+            if (response.statusCode() == 403 && response.body().contains("\"moderator_required\""))
+                throw new SecurityException("Moderator required");
+            if (response.statusCode() != 200) throw new IllegalStateException("Debts HTTP " + response.statusCode());
+            return response.body();
+        });
+    }
     public static boolean diagnosticAuthorizationReady() {
         return DEFAULT.accessToken != null && DEFAULT.expiresAt > System.currentTimeMillis() + 10_000;
     }

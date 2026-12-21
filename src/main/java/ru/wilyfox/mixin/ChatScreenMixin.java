@@ -335,6 +335,10 @@ public abstract class ChatScreenMixin extends Screen implements ChatInputHost {
     private void froghelper$scrollWidget(double x, double y, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> cir) {
         if (ChatTabOverlay.getInstance().scrollTabs(x, y, scrollY)) { cir.setReturnValue(true); return; }
         var client = Client.getInstance();
+        if (client != null && client.getHudRenderer().scrollFishingQuests(x, y, scrollY)) {
+            cir.setReturnValue(true);
+            return;
+        }
         var widget = client == null ? null : client.getHudRenderer().chatWidgetAt(x, y);
         if (widget == null) return;
         widget.scroll(scrollY, minecraft.hasShiftDown());
@@ -410,7 +414,8 @@ public abstract class ChatScreenMixin extends Screen implements ChatInputHost {
             }
             ci.cancel(); return;
         }
-        if (ProtocolDebugCommand.handleOutgoingCommand(input, addToHistory)
+        if (ru.wilyfox.client.clan.ClanDebts.handle(input, addToHistory)
+                || ProtocolDebugCommand.handleOutgoingCommand(input, addToHistory)
                 || ProfilerDebugCommand.handleOutgoingCommand(input, addToHistory)) {
             ci.cancel();
         }

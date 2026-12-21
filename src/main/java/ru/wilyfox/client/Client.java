@@ -127,6 +127,7 @@ public class Client {
         ModProfiler.getInstance().registerDiagnostics();
         ru.wilyfox.client.profiler.AutomaticDiagnostics.register();
         ru.wilyfox.client.command.FhCommands.register();
+        ru.wilyfox.client.clan.ClanDebts.init();
         new ClientEntityEventHandler(this.bossTracker).register();
         new HudInputHandler(hudRenderer).register();
         new QuickAccessInputHandler().register();

@@ -20,6 +20,25 @@ public final class FhCommands {
 
     public static void register() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+            var debts = literal("clandebts").executes(ctx -> {
+                ru.wilyfox.client.clan.ClanDebts.handle("/clandebts", false);
+                return 1;
+            });
+            for (String action : new String[]{"add", "repay"}) {
+                debts.then(literal(action).then(argument("nick", StringArgumentType.word())
+                        .then(argument("amount", StringArgumentType.greedyString())
+                                .executes(ctx -> {
+                                    ru.wilyfox.client.clan.ClanDebts.handle("/clandebts " + action + " "
+                                            + StringArgumentType.getString(ctx, "nick") + " "
+                                            + StringArgumentType.getString(ctx, "amount"), false);
+                                    return 1;
+                                }))));
+            }
+            debts.then(literal("history").then(argument("nick", StringArgumentType.word()).executes(ctx -> {
+                ru.wilyfox.client.clan.ClanDebts.handle("/clandebts history " + StringArgumentType.getString(ctx, "nick"), false);
+                return 1;
+            })));
+            dispatcher.register(debts);
             // /fhprof <status|start|stop|reset|report [prefix]|dump [prefix]>
             dispatcher.register(literal("fhprof")
                     .executes(ctx -> run("/fhprof"))

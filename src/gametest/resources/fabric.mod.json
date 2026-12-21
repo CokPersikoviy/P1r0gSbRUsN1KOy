@@ -6,6 +6,8 @@
   "environment": "client",
   "entrypoints": {
     "fabric-client-gametest": [
+      "ru.wilyfox.client.hud.healthbar.HealthBarClientTest",
+      "ru.wilyfox.client.clan.ClanDebtClientTest",
       "ru.wilyfox.client.performance.EntityVisibilityClientTest",
       "ru.wilyfox.client.visuals.CrosshairBatchClientTest",
       "ru.wilyfox.client.profiler.RenderProfilerAllocationClientTest",

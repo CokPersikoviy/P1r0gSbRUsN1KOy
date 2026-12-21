@@ -33,10 +33,15 @@ public abstract class FhDialogScreen extends UiSoundScreen {
     protected abstract void extractDialogContents(GuiGraphicsExtractor g, int mx, int my, float delta);
 
     protected void dialog(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+        dialog(g, x, y, w, h, 0);
+    }
+
+    protected void dialog(GuiGraphicsExtractor g, int x, int y, int w, int h, int tint) {
         try (var profile = ru.wilyfox.client.profiler.ModProfiler.getInstance().scope("ui/dialog/surface")) {
             g.fill(0, 0, width, height, WidgetTheme.withAlpha(WidgetTheme.PANEL_BG, 0x80));
             HudBlur.beginFrame(g);
             HudSurface.drawPanel(g, x, y, w, h, WidgetChrome.FROST, HudSurface.nativeRenderer());
+            if (tint != 0) HudSurface.fillRounded(g, x, y + 1, w, h - 1, 5, tint);
             g.text(font, font.plainSubstrByWidth(title.getString(), w - 24), x + 12, y + 12, WidgetTheme.TITLE);
         }
     }

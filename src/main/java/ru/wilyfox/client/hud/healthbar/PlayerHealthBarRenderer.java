@@ -55,6 +55,7 @@ public final class PlayerHealthBarRenderer {
     }
     private static final double BAR_Y_OFFSET = 0.85;
     private static final double FADE_START_DISTANCE = 8.0;
+    private static final double NEAR_CAMERA_DISTANCE = 4.0;
     private static final double FADE_END_DISTANCE = 20.0;
     private static final float MIN_DISTANCE_ALPHA = 0.12f;
 
@@ -121,7 +122,7 @@ public final class PlayerHealthBarRenderer {
         try (ModProfiler.Scope iterateScope = ModProfiler.getInstance().scope("render/PlayerHealthBarRenderer/iteratePlayers")) {
             for (Player target : mc.level.players()) {
                 candidates++;
-                if (target == mc.player) {
+                if (target == mc.player || target == camera.entity() || target.getUUID().equals(mc.player.getUUID())) {
                     skippedSelf++;
                     continue;
                 }
@@ -137,8 +138,20 @@ public final class PlayerHealthBarRenderer {
                 }
 
                 double x = Mth.lerp(partialTick, target.xOld, target.getX());
-                double y = Mth.lerp(partialTick, target.yOld, target.getY()) + target.getBbHeight() + BAR_Y_OFFSET;
+                double feetY = Mth.lerp(partialTick, target.yOld, target.getY());
+                double y = feetY + target.getBbHeight() + BAR_Y_OFFSET;
                 double z = Mth.lerp(partialTick, target.zOld, target.getZ());
+
+                // A server position correction can interpolate a distant player across the
+                // camera for one frame. Do not enlarge a label at that synthetic position.
+                double depth = (x - cameraPos.x) * camera.forwardVector().x()
+                        + (y - cameraPos.y) * camera.forwardVector().y()
+                        + (z - cameraPos.z) * camera.forwardVector().z();
+                if (depth <= Camera.PROJECTION_Z_NEAR || (depth < NEAR_CAMERA_DISTANCE
+                        && crossesCamera(target, cameraPos, x, feetY, z))) {
+                    skippedDistance++;
+                    continue;
+                }
 
                 double distance = Math.sqrt(cameraPos.distanceToSqr(x, y, z));
                 float distanceAlpha = settings.distanceFade
@@ -184,6 +197,13 @@ public final class PlayerHealthBarRenderer {
         ModProfiler.getInstance().incrementCounter("render/PlayerHealthBarRenderer/skippedDistance", skippedDistance);
         ModProfiler.getInstance().incrementCounter("render/PlayerHealthBarRenderer/renderedOccluded", renderedOccluded);
         }
+    }
+
+    private static boolean crossesCamera(Player target, Vec3 camera, double x, double y, double z) {
+        Vec3 destination = target.isInterpolating() ? target.getInterpolation().position() : target.position();
+        double actual = camera.distanceToSqr(destination);
+        return actual > FADE_START_DISTANCE * FADE_START_DISTANCE
+                && camera.distanceToSqr(x, y, z) * 4 < actual;
     }
 
     private static void renderHealthBar(
@@ -310,9 +330,11 @@ public final class PlayerHealthBarRenderer {
         poseStack.pushPose();
         poseStack.translate(textX, textY, TEXT_Z);
         poseStack.scale(textScale, textScale, 1.0F);
-        collector.submitText(poseStack, 0, 0, sequence, false, Font.DisplayMode.SEE_THROUGH,
-                0xF000F0, textColor, 0, 0);
-        collector.submitText(poseStack, 0, 0, sequence, true, Font.DisplayMode.NORMAL,
+        // Use the bar's depth policy even while the cached visibility result is stale.
+        // An unconditional see-through pass leaves floating numbers behind terrain.
+        // Draw the label after the translucent panel so the fill does not cover it.
+        collector.order(1).submitText(poseStack, 0, 0, sequence, !occluded,
+                occluded ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL,
                 0xF000F0, textColor, 0, 0);
         poseStack.popPose();
         ModProfiler.getInstance().incrementCounter("render/PlayerHealthBarRenderer/numeric/queued");
