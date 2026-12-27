@@ -37,6 +37,8 @@ dependencies {
 }
 
 processResources {
+    // Use Minecraft's en_us fallback for FrogHelper regardless of the game's language.
+    exclude "assets/froghelper/lang/ru_ru.json"
 	inputs.property "version", project.version
 
 	filesMatching("fabric.mod.json") {

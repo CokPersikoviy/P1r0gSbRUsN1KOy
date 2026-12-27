@@ -186,6 +186,7 @@ final class ProtocolPayloadHandlers {
     static void applyServerInfo(ProtocolState state, CurrentServerInfo serverInfo) {
         state.serverDisplay.protocolUpdated(serverInfo);
         if (!serverInfo.equals(state.currentServerInfo)) {
+            if (state.currentServerInfo.isKnown()) state.raidMine.reset();
             state.currentServerInfo = serverInfo;
             state.worldContextRevision++;
         }
@@ -309,7 +310,7 @@ final class ProtocolPayloadHandlers {
             DwComboBlocksPacket packet = DwComboBlocksDecoder.decode(data);
 
             if (state.comboProgressStore != null) {
-                state.comboProgressStore.updateBlocks(packet.blocks());
+                state.comboProgressStore.updateBlocks(packet.blocks(), packet.totalBlocks());
             }
 
             info(LOGGER, "DW protocol: comboblocks parsed successfully, blocks={}", packet.blocks());
@@ -356,6 +357,8 @@ final class ProtocolPayloadHandlers {
             DwStatisticInfoPacket packet = DwStatisticInfoDecoder.decode(data);
             // Location must not wait for (or be discarded by) unrelated pets/miners JSON.
             updateGameLocation(state, packet);
+            var statistics = ProtocolPayloadSupport.parseStatistics(packet);
+            state.raidMine.statistic(statistics);
             java.util.Optional<List<ActivePetInfo>> activePetsUpdate = ProtocolPayloadSupport.extractActivePets(state, packet);
             List<ActivePetInfo> activePets = activePetsUpdate.orElseGet(List::of);
             java.util.Optional<List<ActiveMinerInfo>> activeMinersUpdate = ProtocolPayloadSupport.extractActiveMiners(state, packet);
@@ -384,10 +387,7 @@ final class ProtocolPayloadHandlers {
             }
 
             if (state.dailyBlocksStore != null) {
-                state.dailyBlocksStore.update(
-                        currentBlocks,
-                        ProtocolPayloadSupport.extractBlocksMinedIn24Hours(packet)
-                );
+                state.dailyBlocksStore.update(currentBlocks, ProtocolPayloadSupport.dailyBlocks(statistics));
             }
 
             String preview = isEnabled() ? activePets.stream()
@@ -421,6 +421,7 @@ final class ProtocolPayloadHandlers {
         }
 
         DwGameLocation location = ProtocolPayloadSupport.parseGameLocation(value);
+        state.raidMine.location(location);
         if (location != null) {
             // Freshness is separate from a transition: highlights use this receipt revision.
             state.gameLocationRevision++;
@@ -826,7 +827,7 @@ final class ProtocolPayloadHandlers {
             long remaining = Math.max(0L, packet.remainingMillis());
 
             if (state.abilityCooldownStore != null) {
-                state.abilityCooldownStore.replaceExternalCooldown("gourmetcd", "Гурман", remaining);
+                state.abilityCooldownStore.replaceExternalCooldown("gourmetcd", "Gourmet", remaining);
             }
 
             info(
@@ -851,7 +852,7 @@ final class ProtocolPayloadHandlers {
                 state.wandCooldownTracker.replaceSpecialCooldown(
                         "harpooncd",
                         new ItemStack(Items.TRIDENT),
-                        "Гарпун",
+                        "Harpoon",
                         remaining
                 );
             }

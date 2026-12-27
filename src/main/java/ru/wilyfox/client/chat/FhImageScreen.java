@@ -52,7 +52,7 @@ public final class FhImageScreen extends ru.wilyfox.client.hud.menu.FhDialogScre
         pinButton = button(panelX + 12, panelY + panelHeight - 46, half,
                 Component.translatable("froghelper.image_widget.pin"), true, this::pinImage);
         button(panelX + 20 + half, panelY + panelHeight - 46, inner - half - 8,
-                Component.translatable("gui.back"), false, this::onClose);
+                Component.literal("Back"), false, this::onClose);
         pinButton.active = loaded && !pinning;
         if (started) return; started = true;
         download.get().thenApplyAsync(bytes -> {

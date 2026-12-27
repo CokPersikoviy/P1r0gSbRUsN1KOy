@@ -30,6 +30,7 @@ final class ProtocolState {
     long lastPayloadAt;
     long worldContextRevision;
     long gameLocationRevision;
+    final RaidMineAnnouncer raidMine = new RaidMineAnnouncer();
     boolean worldRefreshPending;
     DwGameLocation locationBeforeWorldRefresh;
 
@@ -74,6 +75,7 @@ final class ProtocolState {
     Map<String, DwQuest> quests = new LinkedHashMap<>();
 
     void resetRuntimeState() {
+        raidMine.reset();
         gameToken = null;
         worldContextRevision++;
         gameLocationRevision++;

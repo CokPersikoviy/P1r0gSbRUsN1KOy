@@ -98,6 +98,7 @@ public class ClientPacketListenerMixin {
     @Inject(method = "handleSetEntityData", at = @At("TAIL"))
     private void froghelper$markUsefulHighlightEntityDataDirty(ClientboundSetEntityDataPacket packet, CallbackInfo ci) {
         UsefulWorldHighlightRenderHook.markEntityDirty(packet.id());
+        DiamondWorldProtocolClient.onEntityDataUpdated(packet.id());
     }
 
     @Inject(method = "handleSetEquipment", at = @At("TAIL"))

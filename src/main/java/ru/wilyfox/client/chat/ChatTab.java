@@ -7,7 +7,7 @@ public enum ChatTab {
     TRADE("T", "Ⓜ", new String[]{"T", "Ⓜ"}),
     LOCAL("L", "Ⓛ", new String[]{"L", "Ⓛ"}),
     CLAN("C", "C", new String[]{"C", "[Клан]"}),
-    PRIVATE("PM", "ЛС", new String[]{"PM", "ЛС"});
+    PRIVATE("PM", "PM", new String[]{"PM", "ЛС"});
 
     private final String title;
     private final String chatPrefix;

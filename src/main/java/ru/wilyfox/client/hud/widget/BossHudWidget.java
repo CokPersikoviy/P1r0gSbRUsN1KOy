@@ -588,8 +588,8 @@ public class BossHudWidget extends AbstractWidget {
 
     /** Fixed examples rendered by the same row renderer, independent of packets/world state. */
     public static final class Preview {
-        private final List<BossInfo> bosses = List.of(new BossInfo("Бессмертный Легион", 0, 130),
-                new BossInfo("Цербер", 0, 365), new BossInfo("Демонический рыцарь", 0, 480));
+        private final List<BossInfo> bosses = List.of(new BossInfo("Immortal Legion", 0, 130),
+                new BossInfo("Cerberus", 0, 365), new BossInfo("Demonic Knight", 0, 480));
         private final List<RowText> rows = bosses.stream().map(RowText::new).toList();
         private final List<ItemStack> icons = List.of(new ItemStack(Items.ZOMBIE_HEAD), new ItemStack(Items.SKELETON_SKULL), new ItemStack(Items.CLOCK));
         public void render(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {

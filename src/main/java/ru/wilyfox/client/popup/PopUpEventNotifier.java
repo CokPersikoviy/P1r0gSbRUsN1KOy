@@ -307,7 +307,7 @@ public final class PopUpEventNotifier {
         if (current != previousGameEvent && current != DwGameEvent.NONE) {
             PopUpManager.getInstance().publish(PopUpRequest.of(
                     PopUpSource.GAME_EVENT,
-                    "\u0422\u0435\u043a\u0443\u0449\u0435\u0435 \u0441\u043e\u0431\u044b\u0442\u0438\u0435",
+                    "Current event",
                     current.displayName(),
                     PopUpSeverity.INFO
             ));
@@ -371,10 +371,10 @@ public final class PopUpEventNotifier {
     }
 
     private void notifyPotionExpired(PotionStore.ActivePotionEntry potion) {
-        String message = potion.name() + " (" + potion.quality() + "%) \u0437\u0430\u043a\u043e\u043d\u0447\u0438\u043b\u043e\u0441\u044c";
+        String message = potion.name() + " (" + potion.quality() + "%) expired";
         PopUpManager.getInstance().publish(PopUpRequest.of(
                 PopUpSource.POTION_EXPIRED,
-                "\u0417\u0435\u043b\u044c\u0435 \u0437\u0430\u043a\u043e\u043d\u0447\u0438\u043b\u043e\u0441\u044c",
+                "Potion expired",
                 message,
                 PopUpSeverity.INFO
         ));
@@ -422,12 +422,7 @@ public final class PopUpEventNotifier {
             return;
         }
 
-        String kindLabel = switch (kind) {
-            case SHARD -> "Shards";
-            case MONEY -> "Money";
-            case SHAFT -> "Shaft";
-        };
-        String label = kindLabel + " Booster x" + entry.multiplier();
+        String label = kind.label() + " Booster x" + entry.multiplier();
         target.add(new BoosterStateSnapshot(label, entry));
     }
 

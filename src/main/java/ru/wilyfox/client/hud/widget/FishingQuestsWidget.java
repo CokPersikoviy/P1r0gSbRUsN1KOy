@@ -143,7 +143,7 @@ public final class FishingQuestsWidget extends AbstractWidget {
         pageIndex = Math.min(pageIndex, count - 1);
         int first = pageIndex * capacity;
         var rows = all.subList(first, Math.min(first + capacity, all.size()));
-        String footer = count == 1 ? "" : (pageIndex + 1) + "/" + count + "  ·  Листать колёсиком в чате";
+        String footer = count == 1 ? "" : (pageIndex + 1) + "/" + count + "  ·  Scroll with chat open";
         int w = rows.isEmpty() ? EMPTY_WIDTH : Math.max(getUnscaledWidth(rows, mc), mc.font.width(footer) + PADDING_X * 2);
         int h = rows.isEmpty() ? EMPTY_HEIGHT : getUnscaledHeight(rows, mc) + (count > 1 ? line : 0);
         float fitted = Math.min(scale, Math.min((float) sw / w, (float) sh / h));

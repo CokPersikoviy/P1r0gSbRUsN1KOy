@@ -226,6 +226,8 @@ public class Client {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(levelGoal::tick);
         for (var kind : ru.wilyfox.client.highlight.NearbyMineState.Kind.values())
             hudRenderer.registerWidget(new ru.wilyfox.client.hud.widget.NearbyMineWidget(20, 175 + kind.ordinal() * 32, HudLayer.CONTENT, kind), ScreenAnchor.TOP_LEFT);
+        hudRenderer.registerWidget(new ru.wilyfox.client.hud.widget.AuctionPricesWidget(20, 85, HudLayer.CONTENT),
+                ScreenAnchor.TOP_RIGHT);
         hudRenderer.registerWidget(
                 new BoostersWidget(20, 20, HudLayer.CONTENT, boosterStore),
                 ScreenAnchor.TOP_RIGHT

@@ -9,9 +9,16 @@ import java.util.function.LongSupplier;
 
 public final class BoosterStore {
     public enum Kind {
-        SHARD,
-        MONEY,
-        SHAFT
+        SHARD("Shards"),
+        MONEY("Money"),
+        SHAFT("Shaft"),
+        CRAFT("Craft"),
+        NIBBLE("Nibble"),
+        TREASURE("Treasure");
+
+        private final String label;
+        Kind(String label) { this.label = label; }
+        public String label() { return label; }
     }
 
     private final Map<Kind, List<Entry>> entries = new EnumMap<>(Kind.class);
@@ -78,8 +85,15 @@ public final class BoosterStore {
     }
 
     public boolean hasAnyActive() {
+        return hasAnyActive(kind -> true);
+    }
+
+    public boolean hasAnyActive(java.util.function.Predicate<Kind> include) {
         cleanup(monotonicNanos.getAsLong());
-        return entries.values().stream().anyMatch(list -> !list.isEmpty());
+        for (var group : entries.entrySet()) {
+            if (!group.getValue().isEmpty() && include.test(group.getKey())) return true;
+        }
+        return false;
     }
 
     public void clear() {

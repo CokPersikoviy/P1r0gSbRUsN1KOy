@@ -481,6 +481,10 @@ public class HudSettingsPanel {
 
         List<SettingsComponent> autoMessageComponents = componentsByCategory.get(SettingsCategory.AUTO_MESSAGES);
         autoMessageComponents.clear();
+        autoMessageComponents.add(new ToggleSettingsComponent(0, 0, 0, 0,
+                "Raid mine → clan chat",
+                () -> ConfigManager.get().autoMessages.raidMineClanMessage,
+                value -> ConfigManager.get().autoMessages.raidMineClanMessage = value));
 
         autoMessageComponents.add(
                 new ToggleSettingsComponent(

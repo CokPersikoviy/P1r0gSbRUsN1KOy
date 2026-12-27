@@ -11,7 +11,9 @@ public final class DwComboBlocksDecoder {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
 
         try {
-            return new DwComboBlocksPacket(DwProtocolCodec.readInt(buf));
+            int blocks = DwProtocolCodec.readInt(buf);
+            long total = buf.readableBytes() >= Long.BYTES ? DwProtocolCodec.readLong(buf) : -1L;
+            return new DwComboBlocksPacket(blocks, total);
         } finally {
             buf.release();
         }

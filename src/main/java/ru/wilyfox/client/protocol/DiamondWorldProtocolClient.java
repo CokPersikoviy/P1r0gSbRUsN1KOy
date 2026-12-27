@@ -37,6 +37,10 @@ public final class DiamondWorldProtocolClient {
         ProtocolTransport.init(STATE, ROUTER);
     }
 
+    public static void onEntityDataUpdated(int entityId) {
+        STATE.raidMine.entityUpdated(STATE.currentServerInfo, entityId);
+    }
+
     public static void onWorldRespawn() {
         ProtocolTransport.onRespawn(STATE, net.minecraft.client.Minecraft.getInstance());
     }
@@ -79,6 +83,10 @@ public final class DiamondWorldProtocolClient {
 
     public static void bindSellerCooldownStore(SellerCooldownStore store) {
         STATE.sellerCooldownStore = store;
+    }
+
+    public static long currentComboTotal() {
+        return STATE.comboProgressStore == null ? -1L : STATE.comboProgressStore.getSnapshot().totalBlocks();
     }
 
     public static void bindComboProgressStore(ComboProgressStore store) {
@@ -235,7 +243,7 @@ public final class DiamondWorldProtocolClient {
         if (location.isBoss()) {
             String bossId = location.bossId();
             DwBossType type = bossId != null ? getBossTypeById(bossId) : null;
-            return "\u0411\u043e\u0441\u0441 " + (type != null ? type.name() : location.id());
+            return "Boss " + (type != null ? type.name() : location.id());
         }
 
         return location.displayName();

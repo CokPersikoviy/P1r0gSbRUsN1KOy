@@ -30,7 +30,7 @@ public final class LowHpMessageFormatter {
         add(header, config, LowHpMessageElement.SERVER, bracket(server));
         add(header, config, LowHpMessageElement.NAME, clean(name));
         add(header, config, LowHpMessageElement.LEVEL, level > 0 ? "[" + level + "]" : "");
-        add(header, config, LowHpMessageElement.CURSE, cursed ? "[Прок]" : "");
+        add(header, config, LowHpMessageElement.CURSE, cursed ? "[Cursed]" : "");
 
         var body = new ArrayList<Fragment>();
         if (Double.isFinite(health) && health >= 0) {
@@ -52,7 +52,7 @@ public final class LowHpMessageFormatter {
     }
 
     public static Message preview(LowHpMessageFormatConfig config) {
-        return format(config, "PE1.2", "Бессмертный Легион", 130, 125, 20, true, "Стадия 2/4");
+        return format(config, "PE1.2", "Immortal Legion", 130, 125, 20, true, "Stage 2/4");
     }
 
     /** Respawn messages reuse identity colors, independently of Low HP field visibility. */
@@ -82,7 +82,8 @@ public final class LowHpMessageFormatter {
         if (text.isBlank()) return;
         if (!result.isEmpty()) result.add(new Fragment(" ", 'f'));
         String color = isValidColor(style.colorCode) ? style.colorCode : element.defaultColor();
-        result.add(new Fragment(text, Character.toLowerCase(color.charAt(1))));
+        result.add(new Fragment(text, Character.toLowerCase(color.charAt(1)),
+                element == LowHpMessageElement.CURSE ? "[Прок]" : text));
     }
 
     private static String clean(String text) {
@@ -94,7 +95,9 @@ public final class LowHpMessageFormatter {
         return plain.isBlank() ? "" : "[" + plain + "]";
     }
 
-    public record Fragment(String text, char color) {}
+    public record Fragment(String text, char color, String clanText) {
+        public Fragment(String text, char color) { this(text, color, text); }
+    }
 
     public record Message(List<Fragment> fragments) {
         public Message { fragments = List.copyOf(fragments); }
@@ -110,7 +113,7 @@ public final class LowHpMessageFormatter {
         public String clanText() {
             var result = new StringBuilder();
             for (Fragment fragment : fragments) {
-                result.append('&').append(fragment.color()).append(fragment.text());
+                result.append('&').append(fragment.color()).append(fragment.clanText());
             }
             if (!isEmpty()) result.append("&r");
             return result.toString();

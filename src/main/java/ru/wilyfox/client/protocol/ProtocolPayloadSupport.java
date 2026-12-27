@@ -35,15 +35,20 @@ final class ProtocolPayloadSupport {
     }
 
     static OptionalInt extractBlocksMinedIn24Hours(DwStatisticInfoPacket packet) {
+        return dailyBlocks(parseStatistics(packet));
+    }
+
+    static JsonElement parseStatistics(DwStatisticInfoPacket packet) {
         String statisticJson = packet.values().get("statistic");
-        if (statisticJson == null) {
-            return OptionalInt.empty();
-        }
+        if (statisticJson == null) return com.google.gson.JsonNull.INSTANCE;
         if (statisticJson.isBlank()) {
             throw new IllegalArgumentException("statisticinfo statistic value is blank");
         }
 
-        JsonElement parsed = JsonParser.parseString(statisticJson);
+        return JsonParser.parseString(statisticJson);
+    }
+
+    static OptionalInt dailyBlocks(JsonElement parsed) {
         if (parsed.isJsonNull()) {
             return OptionalInt.empty();
         }
@@ -60,7 +65,8 @@ final class ProtocolPayloadSupport {
                     }
                 }
             }
-        } else if (parsed.isJsonArray() && parsed.getAsJsonArray().size() > BLOCKS_MINED_IN_24H_ORDINAL) {
+        } else if (parsed.isJsonArray()) {
+            if (parsed.getAsJsonArray().size() <= BLOCKS_MINED_IN_24H_ORDINAL) return OptionalInt.empty();
             value = parsed.getAsJsonArray().get(BLOCKS_MINED_IN_24H_ORDINAL);
         } else {
             throw new IllegalArgumentException("statisticinfo statistic value must be a JSON object or array");
@@ -261,17 +267,17 @@ final class ProtocolPayloadSupport {
 
     static String prettifyMinerResource(String category) {
         if (category == null || category.isBlank()) {
-            return "\u041d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u043e";
+            return "Unknown";
         }
 
         return switch (category.toUpperCase(Locale.ROOT)) {
-            case "MOBS" -> "\u041c\u043e\u0431\u044b";
-            case "CASES" -> "\u041a\u0435\u0439\u0441\u044b";
-            case "MONEY" -> "\u041c\u043e\u043d\u0435\u0442\u044b";
-            case "SHARDS" -> "\u0428\u0430\u0440\u0434\u044b";
-            case "BLOCKS" -> "\u0411\u043b\u043e\u043a\u0438";
-            case "COLLECTIONS" -> "\u041a\u043e\u043b\u043b\u0435\u043a\u0446\u0438\u0438";
-            case "ORE", "ORES" -> "\u0420\u0443\u0434\u0430";
+            case "MOBS" -> "Mobs";
+            case "CASES" -> "Cases";
+            case "MONEY" -> "Coins";
+            case "SHARDS" -> "Shards";
+            case "BLOCKS" -> "Blocks";
+            case "COLLECTIONS" -> "Collections";
+            case "ORE", "ORES" -> "Ore";
             default -> prettifyId(category);
         };
     }
@@ -427,8 +433,8 @@ final class ProtocolPayloadSupport {
         ItemStack stack = new ItemStack(Items.COMMAND_BLOCK);
         stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of((float) (76 + Math.max(0, spriteIdOffset))), List.of(), List.of(), List.of()));
         String label = level > 0
-                ? "\u0428\u0430\u0445\u0442\u0435\u0440 " + prettifyMinerResource(category) + " [" + level + "]"
-                : "\u0428\u0430\u0445\u0442\u0435\u0440 " + prettifyMinerResource(category);
+                ? "Miner " + prettifyMinerResource(category) + " [" + level + "]"
+                : "Miner " + prettifyMinerResource(category);
         stack.set(DataComponents.CUSTOM_NAME, Component.literal(label));
         return stack;
     }

@@ -14,9 +14,9 @@ class AutoBossAnnouncerTest {
             "59999, 1м 00с", "60000, 1м 00с", "60001, 1м 01с",
             "3599999, 1ч 00м 00с", "3600000, 1ч 00м 00с"
     })
-    void respawnAnnouncementRoundsRemainingTimeUp(long millis, String expected) throws ReflectiveOperationException {
-        var formatter = AutoBossAnnouncer.class.getDeclaredMethod("formatDuration", long.class);
-        formatter.setAccessible(true);
-        assertEquals(expected, formatter.invoke(null, millis));
+    void respawnAnnouncementRoundsRemainingTimeUp(long millis, String expected) {
+        assertEquals(expected, AutoBossAnnouncer.formatDuration(millis, false));
+        assertEquals(expected.replace('ч', 'h').replace('м', 'm').replace('с', 's'),
+                AutoBossAnnouncer.formatDuration(millis, true));
     }
 }

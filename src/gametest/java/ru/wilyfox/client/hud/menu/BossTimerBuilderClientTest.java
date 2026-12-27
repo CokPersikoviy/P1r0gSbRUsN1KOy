@@ -48,7 +48,7 @@ public final class BossTimerBuilderClientTest implements FabricClientGameTest {
                 click(controls,"Show name"); HudFrameClock.advance(); widget.getWidth();
                 check(get(row.getClass(),row,"compact").equals("◇"), "Hiding name removed collectible status");
                 var preview = new BossHudWidget.Preview();
-                check(!preview.text().contains("Легион") && preview.text().contains("◇"), "Preview disagrees with hidden name");
+                check(!preview.text().contains("Legion") && preview.text().contains("◇"), "Preview disagrees with hidden name");
                 click(controls,"Show collectibles"); HudFrameClock.advance(); widget.getWidth();
                 check(get(row.getClass(),row,"compact").equals(""), "Collectible toggle did not reach live row");
                 int height = widget.getHeight(); click(controls,"Show title"); HudFrameClock.advance();

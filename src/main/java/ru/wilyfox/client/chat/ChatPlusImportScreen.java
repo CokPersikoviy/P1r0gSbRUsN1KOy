@@ -50,7 +50,7 @@ public final class ChatPlusImportScreen extends ru.wilyfox.client.hud.menu.FhDia
         channelButton = button(left + listWidth + 8, 90, panelWidth - listWidth - 16, text("channel", "ALL"), false, () -> cycleChannel(1));
         int rightWidth = panelWidth - listWidth - 16, half = (rightWidth - 8) / 2;
         importButton = button(left + listWidth + 8, height - 66, half, text("import"), true, this::apply);
-        button(left + listWidth + 16 + half, height - 66, rightWidth - half - 8, Component.translatable("gui.back"), false, this::onClose);
+        button(left + listWidth + 16 + half, height - 66, rightWidth - half - 8, Component.literal("Back"), false, this::onClose);
         setInitialFocus(input); updateButtons();
         if (!discovered) { discovered = true; discover(); }
     }

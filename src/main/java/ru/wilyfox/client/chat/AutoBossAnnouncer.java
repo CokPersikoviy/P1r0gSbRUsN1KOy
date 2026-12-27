@@ -96,8 +96,8 @@ public final class AutoBossAnnouncer {
             return;
         }
 
-        publishMessage(
-                formatServerPrefix() + formatBossLabel(type.name(), type.level()) + " проклят: " + curse,
+        String boss = formatServerPrefix() + formatBossLabel(type.name(), type.level());
+        publishMessage(Component.literal(boss + " cursed: " + curse), boss + " проклят: " + curse,
                 config.curseMessage,
                 config.curseClanMessage
         );
@@ -123,9 +123,11 @@ public final class AutoBossAnnouncer {
                     && remaining <= config.preRespawnSeconds * 1000L
                     && !announcedRespawns.containsKey(bossKey)) {
                 var message = LowHpMessageFormatter.formatRespawn(config.lowHealthFormat,
-                        boss.getName(), boss.getLevel(), "возродится через " + formatDuration(remaining));
+                        boss.getName(), boss.getLevel(), "возродится через " + formatDuration(remaining, false));
+                var local = LowHpMessageFormatter.formatRespawn(config.lowHealthFormat,
+                        boss.getName(), boss.getLevel(), "respawns in " + formatDuration(remaining, true));
                 publishMessage(
-                        message.component(), message.clanText(),
+                        local.component(), message.clanText(),
                         config.preRespawnMessage,
                         config.preRespawnClanMessage
                 );
@@ -138,8 +140,10 @@ public final class AutoBossAnnouncer {
                     && !announcedSpawns.containsKey(bossKey)) {
                 var message = LowHpMessageFormatter.formatRespawn(config.lowHealthFormat,
                         boss.getName(), boss.getLevel(), "возродился");
+                var local = LowHpMessageFormatter.formatRespawn(config.lowHealthFormat,
+                        boss.getName(), boss.getLevel(), "has respawned");
                 publishMessage(
-                        message.component(), message.clanText(),
+                        local.component(), message.clanText(),
                         config.spawnMessage,
                         config.spawnClanMessage
                 );
@@ -263,7 +267,7 @@ public final class AutoBossAnnouncer {
         return serverName == null || serverName.isBlank() ? "" : "[" + serverName + "] ";
     }
 
-    private static String formatDuration(long millis) {
+    static String formatDuration(long millis, boolean local) {
         // The threshold is checked on ticks, so a few elapsed milliseconds must not lose a whole second.
         long totalSeconds = Math.ceilDiv(Math.max(0L, millis), 1000L);
         long hours = totalSeconds / 3600L;
@@ -271,12 +275,12 @@ public final class AutoBossAnnouncer {
         long seconds = totalSeconds % 60L;
 
         if (hours > 0L) {
-            return hours + "ч " + String.format(Locale.ROOT, "%02dм %02dс", minutes, seconds);
+            return hours + (local ? "h " : "ч ") + String.format(Locale.ROOT, local ? "%02dm %02ds" : "%02dм %02dс", minutes, seconds);
         }
         if (minutes > 0L) {
-            return minutes + "м " + String.format(Locale.ROOT, "%02dс", seconds);
+            return minutes + (local ? "m " : "м ") + String.format(Locale.ROOT, local ? "%02ds" : "%02dс", seconds);
         }
-        return seconds + "с";
+        return seconds + (local ? "s" : "с");
     }
 
     private static void showLocalMessage(Component message) {
@@ -284,10 +288,6 @@ public final class AutoBossAnnouncer {
         if (minecraft.gui != null) {
             minecraft.gui.hud.getChat().addClientSystemMessage(message);
         }
-    }
-
-    private static void publishMessage(String message, boolean local, boolean clan) {
-        publishMessage(Component.literal(message), message, local, clan);
     }
 
     private static void publishMessage(Component localMessage, String clanMessage, boolean local, boolean clan) {
@@ -310,8 +310,8 @@ public final class AutoBossAnnouncer {
 
         PopUpManager.getInstance().publish(PopUpRequest.of(
                 PopUpSource.BOSS_CAPTURE,
-                "Босс " + formatBossLabel(type.name(), type.level()) + " захвачен",
-                "кланом " + capture.clanName() + ".",
+                "Boss " + formatBossLabel(type.name(), type.level()) + " captured",
+                "by clan " + capture.clanName() + ".",
                 PopUpSeverity.INFO
         ));
     }

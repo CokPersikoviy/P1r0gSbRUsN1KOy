@@ -43,7 +43,7 @@ public final class AutoBrewingCostOverlay {
         for (int count = 3; count <= 6; count++) {
             lines.add("x" + count + ": " + autoBrewCost(currentPrice, count) + " \uE365");
         }
-        return new OverlayData("\u0421\u0442\u043e\u0438\u043c\u043e\u0441\u0442\u044c \u0430\u0432\u0442\u043e\u0432\u0430\u0440\u043a\u0438", lines);
+        return new OverlayData("Auto-brewing cost", lines);
     }
 
     public static void render(GuiGraphicsExtractor context, int x, int y, OverlayData data) {

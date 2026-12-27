@@ -78,7 +78,7 @@ public final class LevelCalculatorScreen extends UiSoundScreen {
             ru.wilyfox.client.Client.getInstance().getHudRenderer().refreshLayout();
             pinGoal.setMessage(Component.translatable("froghelper.goal.pinned")); pinGoal.active = false;
         });
-        button(x + 2 * (third + 4), top + 177, w - 2 * (third + 4), 18, Component.translatable("gui.done"), this::onClose);
+        button(x + 2 * (third + 4), top + 177, w - 2 * (third + 4), 18, Component.literal("Done"), this::onClose);
         refresh();
         setInitialFocus(targetInput);
     }

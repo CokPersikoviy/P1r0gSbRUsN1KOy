@@ -105,7 +105,7 @@ public final class AlchemyBrewingTracker {
     private static void announce(PotionRecipeTracker.RecipeAction action) {
         PopUpManager.getInstance().publish(PopUpRequest.of(
                 PopUpSource.ALCHEMY_ACTION,
-                "\u0410\u043b\u0445\u0438\u043c\u0438\u044f",
+                "Alchemy",
                 action.message(),
                 PopUpSeverity.WARNING
         ));

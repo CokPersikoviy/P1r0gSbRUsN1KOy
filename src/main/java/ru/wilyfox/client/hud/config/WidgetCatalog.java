@@ -17,6 +17,7 @@ public enum WidgetCatalog {
     IMAGE("ImageWidget", "Image", c -> false),
     ROULETTE("RouletteTimerWidget", "Roulette Timer", c -> false),
     DAILY_CREDITS("DailyCreditsTimerWidget", "Daily Credits Timer", c -> false),
+    AUCTION_PRICES("AuctionPricesWidget", "Auction Prices", c -> false),
     BOOSTERS("BoostersWidget", "Boosters", c -> c.boosters.active),
     CRAFT_RECIPE("CraftRecipeWidget", "Craft Recipe", c -> c.craftRecipe.active),
     POTION_TIMERS("PotionTimersWidget", "Potion Cooldowns", c -> c.potionTimers.active),

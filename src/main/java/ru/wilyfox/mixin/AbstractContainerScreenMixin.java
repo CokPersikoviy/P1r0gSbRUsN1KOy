@@ -21,12 +21,36 @@ import ru.wilyfox.client.boss.BossMenuIconCollector;
 import ru.wilyfox.client.hud.widget.HudBlur;
 import ru.wilyfox.client.profiler.ModProfiler;
 import ru.wilyfox.client.protocol.DiamondWorldProtocolClient;
+import ru.wilyfox.client.protocol.AuctionMenu;
 import ru.wilyfox.client.rune.PetExperienceOverlay;
 import ru.wilyfox.client.rune.RuneSetEffectOverlay;
 import ru.wilyfox.client.rune.RuneSetSwitcher;
 
 @Mixin(AbstractContainerScreen.class)
 public abstract class AbstractContainerScreenMixin {
+    @org.spongepowered.asm.mixin.Unique
+    private int froghelper$auctionButton = -1;
+
+    @Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true)
+    private void froghelper$finishAuctionClick(net.minecraft.client.input.MouseButtonEvent event,
+                                               CallbackInfoReturnable<Boolean> cir) {
+        if (froghelper$auctionButton == event.button()) {
+            froghelper$auctionButton = -1;
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true)
+    private void froghelper$dragAuction(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy,
+                                        CallbackInfoReturnable<Boolean> cir) {
+        if (froghelper$auctionButton == event.button()) cir.setReturnValue(true);
+    }
+
+    @Inject(method = "removed", at = @At("HEAD"))
+    private void froghelper$closeAuction(CallbackInfo ci) {
+        AuctionMenu.close((Screen) (Object) this);
+    }
+
     @Shadow
     protected int leftPos;
 
@@ -43,6 +67,11 @@ public abstract class AbstractContainerScreenMixin {
     private void froghelper$inspectRecipes(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         double mouseX = event.x(), mouseY = event.y();
         int button = event.button();
+        if (AuctionMenu.click((Screen) (Object) this, mouseX, mouseY, button)) {
+            froghelper$auctionButton = button;
+            cir.setReturnValue(true);
+            return;
+        }
         if (button != 1) {
             return;
         }
@@ -93,6 +122,9 @@ public abstract class AbstractContainerScreenMixin {
     private void froghelper$renderRuneSetEffect(GuiGraphicsExtractor context, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         try (ModProfiler.Scope ignored = ModProfiler.getInstance().scope("ui/containerOverlay/render")) {
             froghelper$renderContainerOverlays(context);
+            Screen screen = (Screen) (Object) this;
+            AuctionMenu.render(screen, context, mouseX, mouseY);
+            if (AuctionMenu.covers(screen, mouseX, mouseY)) hoveredSlot = null;
         }
     }
 

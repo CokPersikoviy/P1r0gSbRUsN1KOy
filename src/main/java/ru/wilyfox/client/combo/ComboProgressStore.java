@@ -22,14 +22,19 @@ public final class ComboProgressStore {
                 nextBooster,
                 blocks,
                 requiredBlocks,
+                -1L,
                 0L
         );
     }
 
     public void updateBlocks(int blocks) {
+        updateBlocks(blocks, -1L);
+    }
+
+    public void updateBlocks(int blocks, long totalBlocks) {
         Snapshot current = snapshot;
         if (!current.available()) {
-            snapshot = new Snapshot(true, 1.0D, 1.1D, blocks, 1000, 0L);
+            snapshot = new Snapshot(true, 1.0D, 1.1D, blocks, 1000, totalBlocks, 0L);
             return;
         }
 
@@ -39,6 +44,7 @@ public final class ComboProgressStore {
                 current.nextBooster(),
                 blocks,
                 current.requiredBlocks(),
+                totalBlocks,
                 0L
         );
     }
@@ -54,6 +60,7 @@ public final class ComboProgressStore {
                 current.nextBooster(),
                 current.blocks(),
                 current.requiredBlocks(),
+                current.totalBlocks(),
                 expiryTimestamp
         );
     }
@@ -72,10 +79,11 @@ public final class ComboProgressStore {
             double nextBooster,
             int blocks,
             int requiredBlocks,
+            long totalBlocks,
             long expiryTimestamp
     ) {
         public static Snapshot empty() {
-            return new Snapshot(false, 1.0D, 1.1D, 0, 1000, 0L);
+            return new Snapshot(false, 1.0D, 1.1D, 0, 1000, -1L, 0L);
         }
 
         public double progress() {

@@ -14,8 +14,8 @@ import ru.wilyfox.utils.Formatting;
 import java.util.List;
 
 public class PotionTimersWidget extends AbstractWidget {
-    private static final String READY_TEXT = "\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u043e";
-    private static final String AFTER_TEXT = "\u0447\u0435\u0440\u0435\u0437 ";
+    private static final String READY_TEXT = "ready";
+    private static final String AFTER_TEXT = "in ";
     private static final int PADDING_X = 6;
     private static final int PADDING_Y = 5;
     private static final int ICON_SIZE = 16;

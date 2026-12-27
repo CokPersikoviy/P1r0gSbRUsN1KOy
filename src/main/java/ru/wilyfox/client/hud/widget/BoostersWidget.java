@@ -58,7 +58,8 @@ public final class BoostersWidget extends AbstractWidget {
 
     @Override
     public boolean isVisible() {
-        return isInLayout() && (store.hasAnyActive() || isEditorPreview());
+        var config = ConfigManager.get().boosters;
+        return isInLayout() && (isEditorPreview() ? config.showsAny() : store.hasAnyActive(config::shows));
     }
 
     @Override
@@ -138,7 +139,8 @@ public final class BoostersWidget extends AbstractWidget {
     }
 
     private int getCompactWidth(Minecraft mc) {
-        int maxWidth = WidgetUtils.showWidgetTitles() ? mc.font.width("Boosters") : 0;
+        int maxWidth = WidgetUtils.showWidgetTitles() || !ConfigManager.get().boosters.showsAny()
+                ? mc.font.width("Boosters") : 0;
         for (BoosterView view : getViews()) {
             maxWidth = Math.max(maxWidth, mc.font.width(formatCompactLine(view)));
         }
@@ -153,6 +155,7 @@ public final class BoostersWidget extends AbstractWidget {
 
     private int getDetailedWidth(Minecraft mc) {
         List<BoosterView> views = getViews();
+        if (views.isEmpty()) return mc.font.width("Boosters") + PADDING_X * 2;
         int contentWidth = views.stream().mapToInt(view -> getDetailedColumnWidth(mc, view)).sum();
         return PADDING_X * 2 + contentWidth + Math.max(0, views.size() - 1) * COLUMN_GAP;
     }
@@ -189,11 +192,13 @@ public final class BoostersWidget extends AbstractWidget {
 
     private List<BoosterView> getViews() {
         List<BoosterView> views = new ArrayList<>();
-        boolean empty = !store.hasAnyActive();
+        var config = ConfigManager.get().boosters;
+        boolean preview = isEditorPreview() && !store.hasAnyActive(config::shows);
         for (BoosterStore.Kind kind : BoosterStore.Kind.values()) {
+            if (!config.shows(kind)) continue;
             BoosterStore.Snapshot snapshot = store.getSnapshot(kind);
-            if (snapshot.hasAny() || empty) {
-                views.add(new BoosterView(kindLabel(kind), snapshot));
+            if (snapshot.hasAny() || preview) {
+                views.add(new BoosterView(kind.label(), snapshot));
             }
         }
         return views;
@@ -201,14 +206,6 @@ public final class BoostersWidget extends AbstractWidget {
 
     private boolean isEditorPreview() {
         return Minecraft.getInstance().gui.screen() instanceof HudEditingScreen;
-    }
-
-    private static String kindLabel(BoosterStore.Kind kind) {
-        return switch (kind) {
-            case SHARD -> "Shards";
-            case MONEY -> "Money";
-            case SHAFT -> "Shaft";
-        };
     }
 
     private static String formatMultiplier(double multiplier) {

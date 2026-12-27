@@ -1,0 +1,16 @@
+allprojects {
+ afterEvaluate {
+  tasks.matching { it.name.equalsIgnoreCase('processGametestResources') }.configureEach {
+   inputs.property('boostersOnly', true)
+   doLast {
+    def f = new File(destinationDir, 'fabric.mod.json')
+    def data = new groovy.json.JsonSlurper().parse(f)
+    data.entrypoints['fabric-client-gametest']=['ru.wilyfox.client.protocol.BoostersFixture']
+    f.text = groovy.json.JsonOutput.toJson(data)
+   }
+  }
+ }
+}
+
+
+

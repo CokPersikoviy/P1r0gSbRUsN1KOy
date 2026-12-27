@@ -18,11 +18,11 @@ final class DebtHistoryScreen extends FhDialogScreen {
     record Entry(long id, long at, String kind, String actor, long delta, long balance) {
         String action() {
             return switch (kind) {
-                case "loan" -> "Выдал";
-                case "deposit" -> "Погасил";
-                case "add" -> "Начислил вручную";
-                case "repay" -> "Списал вручную";
-                default -> "Изменил долг";
+                case "loan" -> "Loan issued";
+                case "deposit" -> "Payment";
+                case "add" -> "Manual charge";
+                case "repay" -> "Manual repayment";
+                default -> "Adjustment";
             };
         }
     }
@@ -42,7 +42,7 @@ final class DebtHistoryScreen extends FhDialogScreen {
     private boolean loading, failed, more = true;
 
     DebtHistoryScreen(ClanDebtScreen parent, String nick, long balance, Loader loader) {
-        super(Component.literal("История долга  ·  " + nick));
+        super(Component.literal("Debt history  ·  " + nick));
         this.parent = parent;
         this.nick = nick;
         this.balance = balance;
@@ -56,7 +56,7 @@ final class DebtHistoryScreen extends FhDialogScreen {
         h = 90 + 32 * capacity;
         left = (width - w) / 2;
         top = (height - h) / 2;
-        button(left + w - 98, top + h - 30, 86, Component.literal("К списку"), true, this::onClose);
+        button(left + w - 98, top + h - 30, 86, Component.literal("Back to list"), true, this::onClose);
         if (entries.isEmpty()) load();
     }
 
@@ -78,7 +78,7 @@ final class DebtHistoryScreen extends FhDialogScreen {
     @Override protected void extractDialogContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
         dialog(g, left, top, w, h, 0xC5101823);
         int x = left + 14, right = left + w - 14;
-        g.text(font, "Осталось вернуть", x, top + 32, WidgetTheme.TEXT_PRIMARY);
+        g.text(font, "Amount owed", x, top + 32, WidgetTheme.TEXT_PRIMARY);
         String sum = DebtMoney.format(balance);
         if (mx >= right - font.width(sum) && mx <= right && my >= top + 30 && my < top + 44)
             g.setTooltipForNextFrame(font, Component.literal(money.format(balance)), mx, my);
@@ -102,16 +102,16 @@ final class DebtHistoryScreen extends FhDialogScreen {
             g.text(font, label, x + 3, y + 5, WidgetTheme.TITLE);
             g.text(font, change, right - font.width(change), y + 5, color);
             g.text(font, date.format(Instant.ofEpochMilli(e.at())), x + 3, y + 17, 0xFFC1CDDC);
-            String rest = "Остаток  " + DebtMoney.format(e.balance());
+            String rest = "Balance  " + DebtMoney.format(e.balance());
             if (mx >= right - font.width(rest) && mx <= right && my >= y && my < y + 30) {
                 String exact = my < y + 15 ? (e.delta() > 0 ? "+" : "") + money.format(e.delta()) : money.format(e.balance());
                 g.setTooltipForNextFrame(font, Component.literal(exact), mx, my);
             }
             g.text(font, rest, right - font.width(rest), y + 17, 0xFFC1CDDC);
         }
-        String status = failed ? "Ошибка загрузки. Прокрутите вниз" : loading ? "Загрузка…"
-                : entries.isEmpty() ? "История пока пуста"
-                : (offset + 1) + "–" + end + " из " + entries.size() + (more ? "+" : "") + "  ·  Местное время";
+        String status = failed ? "Load failed. Scroll to retry" : loading ? "Loading…"
+                : entries.isEmpty() ? "No transactions yet"
+                : (offset + 1) + "–" + end + " of " + entries.size() + (more ? "+" : "") + "  ·  Local time";
         g.text(font, status, x, top + h - 24, 0xFFC1CDDC);
     }
 

@@ -28,8 +28,8 @@ public final class HigherBitingNotifier {
         }
         PopUpManager.getInstance().publish(PopUpRequest.of(
                 PopUpSource.FISHING_HIGHER_BITING,
-                "Повышенный клёв",
-                "На локации " + location,
+                "Increased bite rate",
+                "Location: " + location,
                 PopUpSeverity.INFO
         ));
     }

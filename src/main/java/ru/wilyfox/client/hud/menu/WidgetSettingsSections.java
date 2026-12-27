@@ -119,6 +119,11 @@ final class WidgetSettingsSections {
             case BOOSTERS -> {
                 toggle(items, "Compact Boosters", () -> ConfigManager.get().boosters.compact,
                         value -> ConfigManager.get().boosters.compact = value);
+                items.add(new BreakLineSettingsComponent("Booster types"));
+                for (var kind : ru.wilyfox.client.booster.BoosterStore.Kind.values()) {
+                    toggle(items, kind.label(), () -> ConfigManager.get().boosters.shows(kind),
+                            value -> ConfigManager.get().boosters.setShown(kind, value));
+                }
             }
             case POTION_TIMERS -> {
                 items.add(slider("Potion Rows", () -> ConfigManager.get().potionTimers.maxEntries,

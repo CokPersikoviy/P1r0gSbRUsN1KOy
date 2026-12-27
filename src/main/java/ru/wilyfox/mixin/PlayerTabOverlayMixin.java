@@ -97,7 +97,7 @@ public abstract class PlayerTabOverlayMixin {
             return y;
         }
 
-        String title = "\u0410\u043a\u0442\u0438\u0432\u043d\u044b\u0435 \u0437\u0435\u043b\u044c\u044f";
+        String title = "Active potions";
         List<String> lines = potions.stream()
                 .map(potion -> potion.name() + " (" + potion.quality() + "%) - "
                         + froghelper$formatRemaining(potion.remainingMillis()))

@@ -10,11 +10,11 @@ import java.util.List;
 import java.util.Map;
 
 public final class DwBoostersDecoder {
-    private enum RemoteKind {
-        SHARD,
-        MONEY,
-        SHAFT
-    }
+    // Wire order is independent of the order used by the client.
+    private static final BoosterStore.Kind[] TYPES = {
+            BoosterStore.Kind.SHARD, BoosterStore.Kind.MONEY, BoosterStore.Kind.SHAFT,
+            BoosterStore.Kind.CRAFT, BoosterStore.Kind.NIBBLE, BoosterStore.Kind.TREASURE
+    };
 
     private DwBoostersDecoder() {
     }
@@ -27,9 +27,16 @@ public final class DwBoostersDecoder {
             Map<BoosterStore.Kind, List<BoosterStore.ProtocolEntry>> boosters = new EnumMap<>(BoosterStore.Kind.class);
 
             for (int i = 0; i < groupCount; i++) {
-                RemoteKind remoteKind = RemoteKind.values()[DwProtocolCodec.readVarInt(buf)];
+                int type = DwProtocolCodec.readVarInt(buf);
                 int entryCount = DwProtocolCodec.readCollectionSize(buf);
-                List<BoosterStore.ProtocolEntry> entries = new ArrayList<>(Math.max(0, entryCount));
+                if (entryCount > buf.readableBytes() / 16) {
+                    throw new IllegalArgumentException("Truncated booster group");
+                }
+                if (type < 0 || type >= TYPES.length) {
+                    buf.skipBytes(entryCount * 16);
+                    continue;
+                }
+                List<BoosterStore.ProtocolEntry> entries = new ArrayList<>(entryCount);
 
                 for (int j = 0; j < entryCount; j++) {
                     long remainingMillis = DwProtocolCodec.readLong(buf);
@@ -37,12 +44,7 @@ public final class DwBoostersDecoder {
                     entries.add(new BoosterStore.ProtocolEntry(multiplier, remainingMillis));
                 }
 
-                BoosterStore.Kind kind = switch (remoteKind) {
-                    case MONEY -> BoosterStore.Kind.MONEY;
-                    case SHARD -> BoosterStore.Kind.SHARD;
-                    case SHAFT -> BoosterStore.Kind.SHAFT;
-                };
-                boosters.put(kind, entries);
+                boosters.put(TYPES[type], entries);
             }
 
             return new DwBoostersPacket(boosters);

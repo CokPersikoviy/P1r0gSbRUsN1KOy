@@ -173,11 +173,11 @@ public class ActiveMinersWidget extends AbstractWidget {
 
     private String formatState(ActiveMinerInfo miner) {
         if (miner.isDead()) {
-            return "\u041f\u043e\u0433\u0438\u0431";
+            return "Dead";
         }
 
         if (miner.isComplete()) {
-            return "\u0412\u0435\u0440\u043d\u0443\u043b\u0441\u044f";
+            return "Returned";
         }
 
         if (miner.isInTravel()) {

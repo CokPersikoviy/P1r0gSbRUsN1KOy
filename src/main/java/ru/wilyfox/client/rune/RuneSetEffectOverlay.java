@@ -55,7 +55,7 @@ public final class RuneSetEffectOverlay {
             return null;
         }
 
-        return new OverlayData(setName == null ? "Эффект сета рун" : setName, buffs);
+        return new OverlayData(setName == null ? "Rune set effects" : setName, buffs);
     }
 
     /**
@@ -259,10 +259,10 @@ public final class RuneSetEffectOverlay {
                 .forEach(lines::add);
 
         if (activeAbility != null) {
-            lines.add("Активная способность: " + activeAbility);
+            lines.add("Active ability: " + activeAbility);
         }
         if (!passiveAbilities.isEmpty()) {
-            lines.add("Пассивные способности:");
+            lines.add("Passive abilities:");
             for (String passive : passiveAbilities) {
                 lines.add("● " + passive);
             }
@@ -349,7 +349,7 @@ public final class RuneSetEffectOverlay {
                 case FLAT -> signed(value);
                 case PERCENT -> signed(value) + "%";
                 case MULTIPLY -> "x" + trim(value);
-                case MINER -> "1 к " + (value == 0.0 ? "0" : String.valueOf((int) Math.round(1.0 / value)));
+                case MINER -> "1 to " + (value == 0.0 ? "0" : String.valueOf((int) Math.round(1.0 / value)));
             };
         }
 

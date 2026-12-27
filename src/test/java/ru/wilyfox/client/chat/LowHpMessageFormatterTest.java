@@ -30,11 +30,12 @@ class LowHpMessageFormatterTest {
     @Test
     void formatsReadableMessageAndKeepsColorCodesOutOfLocalText() {
         var message = LowHpMessageFormatter.preview(new LowHpMessageFormatConfig());
-        assertEquals("[PE1.2] Бессмертный Легион [130] [Прок] — 125❤ (20%) [Стадия 2/4]", message.plainText());
+        assertEquals("[PE1.2] Immortal Legion [130] [Cursed] — 125❤ (20%) [Stage 2/4]", message.plainText());
         assertEquals(message.plainText(), message.component().getString());
         assertTrue(message.clanText().contains("&e[PE1.2]"));
         assertTrue(message.clanText().contains("&c125❤"));
-        assertTrue(message.clanText().endsWith("&7[Стадия 2/4]&r"));
+        assertTrue(message.clanText().contains("[Прок]"));
+        assertTrue(message.clanText().endsWith("&7[Stage 2/4]&r"));
         assertFalse(message.clanText().contains("§"));
     }
 
@@ -47,7 +48,7 @@ class LowHpMessageFormatterTest {
         assertEquals("20%", LowHpMessageFormatter.preview(config).plainText());
         config.element(PERCENT).visible = false;
         config.element(STAGE).visible = true;
-        assertEquals("[Стадия 2/4]", LowHpMessageFormatter.preview(config).plainText());
+        assertEquals("[Stage 2/4]", LowHpMessageFormatter.preview(config).plainText());
     }
 
     @Test
@@ -82,13 +83,13 @@ class LowHpMessageFormatterTest {
             assertNotNull(ChatFormatting.getByCode(fragment.color()));
         }
         var local = message.component().getSiblings();
-        assertEquals(0x55FF55, local.stream().filter(part -> part.getString().equals("Бессмертный Легион"))
+        assertEquals(0x55FF55, local.stream().filter(part -> part.getString().equals("Immortal Legion"))
                 .findFirst().orElseThrow().getStyle().getColor().getValue());
         assertEquals(0x00AA00, local.stream().filter(part -> part.getString().equals("[130]"))
                 .findFirst().orElseThrow().getStyle().getColor().getValue());
         assertEquals(0xAA0000, local.stream().filter(part -> part.getString().equals("125❤"))
                 .findFirst().orElseThrow().getStyle().getColor().getValue());
-        assertTrue(message.clanText().contains("&aБессмертный Легион"));
+        assertTrue(message.clanText().contains("&aImmortal Legion"));
         assertTrue(message.clanText().contains("&2[130]"));
     }
 
@@ -102,8 +103,9 @@ class LowHpMessageFormatterTest {
         assertFalse(LowHpMessageFormatter.isValidColor("&r"));
         assertTrue(LowHpMessageFormatter.isValidColor("§C"));
         var message = LowHpMessageFormatter.preview(config);
-        assertTrue(message.clanText().contains("&6Бессмертный Легион"));
+        assertTrue(message.clanText().contains("&6Immortal Legion"));
         assertTrue(message.clanText().contains("&c125❤"));
+        assertTrue(message.clanText().contains("[Прок]"));
         assertFalse(message.clanText().contains("injected"));
     }
 

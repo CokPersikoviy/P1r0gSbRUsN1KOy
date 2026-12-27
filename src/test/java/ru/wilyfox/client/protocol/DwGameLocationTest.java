@@ -63,10 +63,10 @@ class DwGameLocationTest {
 
     @Test
     void exposesExactLocationPresentationAndShaftKinds() {
-        assertEquals("\u0410\u043b\u0445\u0438\u043c\u0438\u044f", new DwGameLocation("alchemy").displayName());
-        assertEquals("\u042f\u043d\u0442\u0430\u0440\u043d\u044b\u0439 \u0433\u0440\u043e\u0442", new DwGameLocation("ambergrot").displayName());
-        assertEquals("\u0414\u0430\u043d\u0436: \u041b\u0430\u0433\u0435\u0440\u044c \u0440\u0430\u0437\u0431\u043e\u0439\u043d\u0438\u043a\u043e\u0432", new DwGameLocation("procedural_dungeon_camp").displayName());
-        assertEquals("\u0428\u0430\u0445\u0442\u0430 17 \u0443\u0440.", new DwGameLocation("shaft_17").displayName());
+        assertEquals("Alchemy", new DwGameLocation("alchemy").displayName());
+        assertEquals("Amber Grotto", new DwGameLocation("ambergrot").displayName());
+        assertEquals("Dungeon: Bandit Camp", new DwGameLocation("procedural_dungeon_camp").displayName());
+        assertEquals("Shaft lvl 17", new DwGameLocation("shaft_17").displayName());
         assertTrue(new DwGameLocation("shaft_elite").isEliteShaft());
         assertTrue(new DwGameLocation("shaft_clan").isClanShaft());
     }

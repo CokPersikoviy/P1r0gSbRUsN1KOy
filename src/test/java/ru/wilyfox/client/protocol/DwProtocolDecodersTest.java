@@ -310,6 +310,64 @@ class DwProtocolDecodersTest {
     }
 
     @Test
+    void auctionRequestsMatchWireFormat() throws IOException {
+        var id = new java.util.UUID(123, 456);
+        var expected = new ByteArrayOutputStream();
+        writeString(expected, "auction_price_chart_request");
+        writeLong(expected, 123);
+        writeLong(expected, 456);
+        writeVarInt(expected, 4);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(expected.toByteArray(),
+                DwAuction.history(id, DwAuction.Period.SEASON));
+        expected.reset();
+        writeString(expected, "auction_fetch_req");
+        writeLong(expected, 123);
+        writeLong(expected, 456);
+        writeVarInt(expected, 1);
+        writeString(expected, "iron");
+        org.junit.jupiter.api.Assertions.assertArrayEquals(expected.toByteArray(),
+                DwAuction.fetch(id, java.util.List.of("iron")));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> DwAuction.fetch(id, java.util.Collections.nCopies(11, "iron")));
+    }
+
+    @Test
+    void auctionChartSupportsPushAndOptionalItemId() throws IOException {
+        var data = new ByteArrayOutputStream();
+        writeBoolean(data, false);
+        writeString(data, "Железо");
+        writeVarInt(data, 2);
+        writeVarInt(data, 1);
+        writeLong(data, 456);
+        writeDouble(data, 15.75);
+        writeLong(data, 12345);
+        assertEquals("", DwAuction.chart(data.toByteArray()).itemId());
+        writeString(data, "iron");
+        var chart = DwAuction.chart(data.toByteArray());
+        assertNull(chart.request());
+        assertEquals("iron", chart.itemId());
+        assertEquals(DwAuction.Period.WEEK, chart.period());
+        assertEquals(15.75, chart.points().get(456L));
+        assertEquals(12345, chart.expiresAt());
+    }
+
+    @Test
+    void auctionPricesMatchRequestedIds() throws IOException {
+        var data = new ByteArrayOutputStream();
+        writeBoolean(data, true);
+        writeLong(data, 123);
+        writeLong(data, 456);
+        writeLong(data, 12345);
+        writeVarInt(data, 1);
+        writeString(data, "iron");
+        writeDouble(data, 19.25);
+        var result = DwAuction.prices(data.toByteArray());
+        assertEquals(new java.util.UUID(123,456), result.request());
+        assertEquals(19.25, result.prices().get("iron"));
+        assertEquals(12345, result.expiresAt());
+    }
+
+    @Test
     void comboBlocksUsesFixedMaskedInt() throws IOException {
         ByteArrayOutputStream payload = new ByteArrayOutputStream();
         writeInt(payload, 12_346);
@@ -317,6 +375,26 @@ class DwProtocolDecodersTest {
         DwComboBlocksPacket packet = DwComboBlocksDecoder.decode(payload.toByteArray());
 
         assertEquals(12_346, packet.blocks());
+        assertEquals(-1L, packet.totalBlocks());
+        writeLong(payload, 5_000_000_000L);
+        assertEquals(5_000_000_000L, DwComboBlocksDecoder.decode(payload.toByteArray()).totalBlocks());
+    }
+
+    @Test
+    void boostersKeepKnownGroupsAroundFutureTypes() throws IOException {
+        var payload = new ByteArrayOutputStream();
+        writeVarInt(payload, 7);
+        for (int id : new int[]{0, 1, 2, 3, 99, 4, 5}) {
+            writeVarInt(payload, id);
+            writeVarInt(payload, 1);
+            writeLong(payload, 120_000L + id);
+            writeDouble(payload, 1.5D);
+        }
+        var groups = DwBoostersDecoder.decode(payload.toByteArray()).boosters();
+        assertEquals(6, groups.size());
+        assertEquals(120_003L, groups.get(BoosterStore.Kind.CRAFT).getFirst().remainingMillis());
+        assertEquals(120_004L, groups.get(BoosterStore.Kind.NIBBLE).getFirst().remainingMillis());
+        assertEquals(120_005L, groups.get(BoosterStore.Kind.TREASURE).getFirst().remainingMillis());
     }
 
     @Test

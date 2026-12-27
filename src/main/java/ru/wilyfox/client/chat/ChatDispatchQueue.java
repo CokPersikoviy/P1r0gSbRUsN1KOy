@@ -8,6 +8,7 @@ import ru.wilyfox.utils.Formatting;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -57,6 +58,7 @@ public final class ChatDispatchQueue {
                 }
 
                 QUEUE.poll();
+                if (next.valid() != null && !next.valid().getAsBoolean()) return;
                 lastAttemptedMessage = next;
                 lastAttemptedAt = now;
                 if (next.type() == MessageType.CHAT) {
@@ -71,6 +73,12 @@ public final class ChatDispatchQueue {
 
     public static void enqueueChat(String message, long delayMs) {
         enqueue(MessageType.CHAT, message, delayMs);
+    }
+
+    /** Recheck event-specific conditions after a delay or a server cooldown retry. */
+    public static void enqueueChat(String message, long delayMs, BooleanSupplier valid) {
+        if (message == null || message.isBlank()) return;
+        QUEUE.add(new QueuedMessage(MessageType.CHAT, message, Math.max(0L, delayMs), valid));
     }
 
     public static void enqueueCommand(String command, long delayMs) {
@@ -179,6 +187,9 @@ public final class ChatDispatchQueue {
     public record DebugSnapshot(int size, String preview, long blockedRemainingMs) {
     }
 
-    private record QueuedMessage(MessageType type, String content, long delayMs) {
+    private record QueuedMessage(MessageType type, String content, long delayMs, BooleanSupplier valid) {
+        QueuedMessage(MessageType type, String content, long delayMs) {
+            this(type, content, delayMs, null);
+        }
     }
 }

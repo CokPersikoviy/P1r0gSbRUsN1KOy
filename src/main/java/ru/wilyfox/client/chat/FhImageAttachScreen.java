@@ -58,7 +58,7 @@ public final class FhImageAttachScreen extends FhDialogScreen {
                 onClose();
             } catch (InvalidPathException invalid) { minecraft.gui.hud.setOverlayMessage(Component.translatable("froghelper.chat.image_send_failed"), false); }
         });
-        button(x + half + 8, top + 194, w - half - 8, Component.translatable("gui.cancel"), false, this::onClose);
+        button(x + half + 8, top + 194, w - half - 8, Component.literal("Cancel"), false, this::onClose);
         send.active = clipboardImage == null;
         setInitialFocus(fileInput == null ? captionInput : fileInput);
     }

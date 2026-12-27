@@ -76,7 +76,7 @@ public final class ClanDebts {
     }
 
     private static void reset(Minecraft mc) {
-        if (loan != null || !writes.isEmpty()) tell("Смена подключения. Проверьте незавершённые операции и долги.");
+        if (loan != null || !writes.isEmpty()) tell("Connection changed. Check pending transactions and debts.");
         if (mc.gui.screen() instanceof ClanDebtScreen || mc.gui.screen() instanceof DebtHistoryScreen) mc.gui.setScreen(null);
         active = null;
         pending = null;
@@ -104,21 +104,21 @@ public final class ClanDebts {
         Minecraft mc = Minecraft.getInstance();
         if (history) mc.gui.hud.getChat().addRecentChat(line);
         if (!ready(mc)) {
-            tell("Нет данных о сервере или клане.");
+            tell("Server or clan data unavailable.");
         } else if (list || line.matches("(?i)^/clandebts\\s+history\\s+[a-z0-9_]{1,16}$")) {
             opening = true;
             historyNick = list ? null : line.split("\\s+")[2];
         } else if (loan != null || !writes.isEmpty()) {
-            tell("Предыдущая операция ещё не завершена.");
+            tell("The previous transaction is still pending.");
         } else if (edit) {
             Edit change = Edit.parse(line);
-            if (change == null) tell("Используйте /clandebts <add|repay> <ник> <сумма>, например 1.25T");
+            if (change == null) tell("Use /clandebts <add|repay> <player> <amount>, e.g. /clandebts add Alex 1.25T");
             else enqueue(change.kind, change.nick, change.amount);
         } else {
             String[] args = line.split("\\s+");
             long sum = args.length == 5 ? DebtMoney.parse(args[3]) : 0;
             if (sum == 0 || !args[4].matches("[a-zA-Z0-9_]{1,16}") || args[4].equalsIgnoreCase(active.player)) {
-                tell("Используйте /clan withdraw money <сумма> <ник другого игрока>, например 1.25T Alex");
+                tell("Use /clan withdraw money <amount> <player>, e.g. /clan withdraw money 1.25T Alex");
             } else {
                 loan = new Loan(args[4], sum, null, System.nanoTime() + 10_000_000_000L);
             }
@@ -156,8 +156,8 @@ public final class ClanDebts {
         if (active == null || !ready(mc)) return;
         long now = System.nanoTime();
         if (loan != null && now >= loan.deadline) {
-            tell(loan.waiting == DebtMessage.Kind.PAY ? "Снятие подтверждено, перевод нет. Проверьте /pay вручную."
-                    : "Нет подтверждения снятия. Перевод не отправлен. Проверьте казну.");
+            tell(loan.waiting == DebtMessage.Kind.PAY ? "Withdrawal confirmed. Verify the transfer with /pay."
+                    : "Withdrawal unconfirmed. No payment sent. Check the treasury.");
             loan = null;
         }
         if (pending != null) {
@@ -175,16 +175,16 @@ public final class ClanDebts {
                 }
                 writes.remove();
                 retries = 0;
-                if (denied) tell("Нет прав на ручное изменение долгов этого клана.");
-                else if (failed) tell("Запись не подтверждена. Сверьте операцию для "
-                        + sending.nick + " на " + DebtMoney.format(sending.amount) + " в /clandebts.");
-                else if (sending.kind.equals("loan")) tell("Записан долг " + sending.nick + " на " + DebtMoney.format(sending.amount) + ".");
+                if (denied) tell("You cannot edit debts for this clan.");
+                else if (failed) tell("Update unconfirmed. Check the transaction for "
+                        + sending.nick + " for " + DebtMoney.format(sending.amount) + " in /clandebts.");
+                else if (sending.kind.equals("loan")) tell("Recorded a debt of " + DebtMoney.format(sending.amount) + " for " + sending.nick + ".");
                 else if (sending.kind.equals("add") || sending.kind.equals("repay")) {
-                    tell("Остаток долга " + sending.nick + " — " + DebtMoney.format(balanceOf(sending.nick)) + ".");
+                    tell("Balance owed by " + sending.nick + " — " + DebtMoney.format(balanceOf(sending.nick)) + ".");
                 }
             } else {
                 if (failed) {
-                    tell("Список долгов недоступен. Проверьте подключение к FH.");
+                    tell("Debt list unavailable. Check your FH connection.");
                     if (mc.gui.screen() instanceof ClanDebtScreen) mc.gui.setScreen(null);
                     if (loan != null && loan.waiting == null) loan = null;
                 } else {

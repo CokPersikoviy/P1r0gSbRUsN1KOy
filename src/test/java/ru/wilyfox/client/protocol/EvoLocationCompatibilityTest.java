@@ -35,11 +35,11 @@ class EvoLocationCompatibilityTest {
         }
     }
 
-    @Test void all48LocationNamesMatchRussianReferenceTranslations() throws Exception {
+    @Test void all48LocationNamesMatchEnglishReferenceTranslations() throws Exception {
         List<Map<String, String>> reference = dictionaries();
         JsonObject language;
         try (var zip = new ZipFile(referencePath().toFile());
-             var reader = new InputStreamReader(zip.getInputStream(zip.getEntry("assets/evo-plus/lang/ru_ru.json")), StandardCharsets.UTF_8)) {
+             var reader = new InputStreamReader(zip.getInputStream(zip.getEntry("assets/evo-plus/lang/en_us.json")), StandardCharsets.UTF_8)) {
             language = JsonParser.parseReader(reader).getAsJsonObject();
         }
         int checked = 0;

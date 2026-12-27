@@ -33,6 +33,7 @@ final class ProtocolTransport {
         state.initialized = true;
 
         PayloadTypeRegistry.serverboundPlay().register(DwHandshakePayload.TYPE, DwHandshakePayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(DwEvoPlusPayload.TYPE, DwEvoPlusPayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(DwEvoPlusPayload.TYPE, DwEvoPlusPayload.STREAM_CODEC);
 
         ClientPlayNetworking.registerGlobalReceiver(DwEvoPlusPayload.TYPE, (payload, context) -> {
@@ -49,6 +50,7 @@ final class ProtocolTransport {
                 }
 
                 long now = System.currentTimeMillis();
+                if (state.receivedEvoPlusPayload && !state.worldRefreshPending) AuctionPrices.tick(now);
                 if (shouldRefreshWorld(state, now)) {
                     sendHandshake(null, "respawn");
                     state.worldRefreshPending = false;
@@ -81,6 +83,8 @@ final class ProtocolTransport {
         if (!isDiamondWorldConnection(client) || state.worldRefreshPending) return;
         // Proxies can switch worlds via Respawn without a new Fabric JOIN. Coalesce
         // their paired respawns and skip the request if fresh location arrives first.
+        AuctionPrices.reset();
+        state.raidMine.invalidateLocation();
         state.worldRefreshPending = true;
         state.locationBeforeWorldRefresh = state.currentGameLocation;
         ModProfiler.getInstance().recordClientEvent("protocol-world-refresh", "respawn");
@@ -121,6 +125,8 @@ final class ProtocolTransport {
     }
 
     private static void reset(ProtocolState state) {
+        AuctionMenu.reset();
+        AuctionPrices.reset();
         state.resetRuntimeState();
         ProtocolGraphTelemetry.getInstance().reset();
 
@@ -167,7 +173,7 @@ final class ProtocolTransport {
         RuneSetCooldownStore.clear();
     }
 
-    private static boolean isDiamondWorldConnection(Minecraft client) {
+    static boolean isDiamondWorldConnection(Minecraft client) {
         if (client.getConnection() == null || client.player == null) {
             return false;
         }

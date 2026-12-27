@@ -10,6 +10,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ComboProgressStoreTest {
     @Test
+    void comboTotalSurvivesTimerAndResetsOnLegacyUpdateOrClear() {
+        var store = new ComboProgressStore();
+        store.updateBlocks(4, 0);
+        assertEquals(0, store.getSnapshot().totalBlocks());
+        store.updateBlocks(5, 5_000_000_000L);
+        store.setRemainingSeconds(10);
+        assertEquals(5_000_000_000L, store.getSnapshot().totalBlocks());
+        store.updateBlocks(6);
+        assertEquals(-1, store.getSnapshot().totalBlocks());
+        store.updateBlocks(7, 42);
+        store.clear();
+        assertEquals(-1, store.getSnapshot().totalBlocks());
+    }
+
+    @Test
     void fullUpdateMatchesEvoPlusFieldRules() {
         ComboProgressStore store = new ComboProgressStore();
 

@@ -52,6 +52,6 @@ class ServerDisplayStateTest {
         display.tabUpdated("Welcome to DW");
         assertEquals("PrisonEvo-1 #2", display.displayName());
         display.tabUpdated("Хаб");
-        assertEquals("Хаб", display.displayName());
+        assertEquals("Hub", display.displayName());
     }
 }

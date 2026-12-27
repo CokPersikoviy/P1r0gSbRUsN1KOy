@@ -28,8 +28,12 @@ final class DwProtocolCodec {
     }
 
     static String readString(ByteBuf buf) {
+        return readString(buf, MAX_STRING_BYTES);
+    }
+
+    static String readString(ByteBuf buf, int limit) {
         int length = readVarInt(buf);
-        if (length < 0 || length > MAX_STRING_BYTES) {
+        if (length < 0 || length > limit) {
             throw new IllegalArgumentException("DW string length is out of range: " + length);
         }
         if (length > buf.readableBytes()) {
@@ -47,6 +51,10 @@ final class DwProtocolCodec {
 
     static int readInt(ByteBuf buf) {
         return buf.readInt() ^ INT_XOR_MASK;
+    }
+
+    static void writeLong(ByteBuf buf, long value) {
+        buf.writeLong(value ^ LONG_XOR_MASK);
     }
 
     static long readLong(ByteBuf buf) {

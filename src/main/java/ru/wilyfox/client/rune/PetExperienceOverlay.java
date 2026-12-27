@@ -35,11 +35,11 @@ public final class PetExperienceOverlay {
         if (values.total() <= 0L) {
             return null;
         }
-        return new OverlayData("Опыт рыбы", List.of(
-                "Всего: " + values.total(),
-                "Обычного: " + values.overworld,
-                "Адского: " + values.nether,
-                "Эндер: " + values.end
+        return new OverlayData("Fish XP", List.of(
+                "Total: " + values.total(),
+                "Overworld: " + values.overworld,
+                "Nether: " + values.nether,
+                "End: " + values.end
         ));
     }
 

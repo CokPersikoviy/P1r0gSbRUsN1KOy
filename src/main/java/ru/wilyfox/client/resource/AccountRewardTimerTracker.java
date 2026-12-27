@@ -97,9 +97,9 @@ public final class AccountRewardTimerTracker {
             }
             boolean creditsDirty = observeCredits(client, owner, now);
             dirty |= remind(client, store, owner, now, ConfigManager.get().resourceTimers, "roulette.ready", "Roulette ready",
-                    "Рулетка доступна: можно сделать следующий прокрут.");
+                    "The wheel is ready to spin.");
             creditsDirty |= remind(client, creditsStore, owner, now, ConfigManager.get().dailyCreditsTimer, "daily_credits.ready", "Daily credits ready",
-                    "Таймер ежедневных кредитов истёк. Проверьте меню ежедневной награды.");
+                    "Daily credits are ready. Check the daily reward menu.");
             if (dirty) save(store, path);
             if (creditsDirty) save(creditsStore, creditsPath);
         }

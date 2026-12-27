@@ -15,7 +15,7 @@ class WidgetSettingsSectionsTest {
                 Map.entry(WidgetCatalog.MINING_STATISTICS, 41),
                 Map.entry(WidgetCatalog.ROULETTE, 2),
                 Map.entry(WidgetCatalog.DAILY_CREDITS, 2),
-                Map.entry(WidgetCatalog.CRAFT_RECIPE, 1), Map.entry(WidgetCatalog.BOOSTERS, 1),
+                Map.entry(WidgetCatalog.CRAFT_RECIPE, 1), Map.entry(WidgetCatalog.BOOSTERS, 8),
                 Map.entry(WidgetCatalog.POTION_TIMERS, 3), Map.entry(WidgetCatalog.SELLERS, 1),
                 Map.entry(WidgetCatalog.COMBO, 1), Map.entry(WidgetCatalog.WAND, 1),
                 Map.entry(WidgetCatalog.VISIBILITY, 2), Map.entry(WidgetCatalog.MAP, 6),
@@ -34,7 +34,10 @@ class WidgetSettingsSectionsTest {
             for (var control : controls) assertTrue(labels.add(control.label) || widget == WidgetCatalog.BOSS_TIMERS && control.label.equals("Color code")
                     || widget == WidgetCatalog.NEARBY_BARRELS || widget == WidgetCatalog.NEARBY_CRYSTALS, "Duplicated control: " + control.label);
         }
-        assertEquals(110, labels.size());
+        assertEquals(117, labels.size());
+        assertEquals(List.of("Compact Boosters", "Shards", "Money", "Shaft", "Craft", "Nibble", "Treasure"),
+                WidgetSettingsSections.create(WidgetCatalog.BOOSTERS).stream()
+                        .filter(ToggleSettingsComponent.class::isInstance).map(control -> control.label).toList());
     }
 
     @Test void globalMenuKeepsAppearanceAndGameplayFeaturesWithoutWidgetContentDuplicates() {

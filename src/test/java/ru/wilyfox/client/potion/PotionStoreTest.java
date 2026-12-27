@@ -38,7 +38,7 @@ class PotionStoreTest {
         PotionStore store = new PotionStore();
         store.applyCooldownUpdate(Map.of(41, 60_000L, 15, 20_000L));
 
-        assertEquals("\u0417\u0435\u043b\u044c\u0435 #41", store.getCooldownEntries(0L).get(1).name());
+        assertEquals("Potion #41", store.getCooldownEntries(0L).get(1).name());
 
         store.replaceTypes(List.of(
                 new DwPotionTypeEntry(15, 150, "\u00a7a\u0417\u0435\u043b\u044c\u0435 \u0434\u043e\u0431\u044b\u0447\u0438"),

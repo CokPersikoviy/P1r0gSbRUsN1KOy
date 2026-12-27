@@ -20,6 +20,13 @@ public final class FhCommands {
 
     public static void register() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+            dispatcher.register(literal("fhcombo").executes(ctx -> {
+                long total = ru.wilyfox.client.protocol.DiamondWorldProtocolClient.currentComboTotal();
+                ctx.getSource().sendFeedback(net.minecraft.network.chat.Component.literal(total < 0
+                        ? "The server has not reported the combo total yet."
+                        : "Blocks mined this combo: " + total));
+                return 1;
+            }));
             var debts = literal("clandebts").executes(ctx -> {
                 ru.wilyfox.client.clan.ClanDebts.handle("/clandebts", false);
                 return 1;

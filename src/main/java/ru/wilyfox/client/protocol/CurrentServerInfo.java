@@ -62,7 +62,7 @@ public record CurrentServerInfo(String family, int serverNumber, int mirror, Str
 
     public String displayName() {
         return switch (family) {
-            case "HUB" -> "Хаб";
+            case "HUB" -> "Hub";
             case "PRISONEVO" -> {
                 String base = serverNumber > 0 ? "PrisonEvo-" + serverNumber : "PrisonEvo";
                 yield hasMirror() ? base + " #" + mirror : base;

@@ -17,7 +17,7 @@ import java.util.Map;
 
 public final class PotionStore {
     private static final Map<Integer, PotionType> MANUAL_TYPES = Map.of(
-            15, new PotionType(15, 0, "Зелье добычи")
+            15, new PotionType(15, 0, "Mining Potion")
     );
 
     private final Map<Integer, PotionType> types = new LinkedHashMap<>();
@@ -92,7 +92,7 @@ public final class PotionStore {
             PotionType type = resolveType(id);
             String name = type != null && type.name() != null && !type.name().isBlank()
                     ? sanitizePotionName(type.name())
-                    : "\u0417\u0435\u043b\u044c\u0435 #" + id;
+                    : "Potion #" + id;
             ItemStack icon = type != null ? getOrCreateIcon(type) : new ItemStack(Items.POTION);
 
             result.add(new CooldownPotionEntry(id, name, cooldown.getValue() - now, icon));
@@ -118,7 +118,7 @@ public final class PotionStore {
             PotionType type = resolveType(state.id());
             String name = type != null && type.name() != null && !type.name().isBlank()
                     ? sanitizePotionName(type.name())
-                    : "Зелье #" + state.id();
+                    : "Potion #" + state.id();
             ItemStack icon = type != null ? getOrCreateIcon(type) : new ItemStack(Items.POTION);
 
             result.add(new ActivePotionEntry(
