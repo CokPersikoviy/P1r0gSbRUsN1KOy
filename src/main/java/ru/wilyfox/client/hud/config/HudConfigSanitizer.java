@@ -42,6 +42,8 @@ final class HudConfigSanitizer {
         sanitized.dailyCreditsTimer.reminderMinutes = Math.clamp(sanitized.dailyCreditsTimer.reminderMinutes, 1, 1440);
         if (sanitized.fishing == null) sanitized.fishing = new FishingConfig();
         sanitized.fishing.petExperienceOverlayScalePercent = Math.clamp(sanitized.fishing.petExperienceOverlayScalePercent, 50, 300);
+        if (sanitized.fishing.markerShape == null) sanitized.fishing.markerShape = FishingConfig.MarkerShape.RING;
+        sanitized.fishing.markerWidth = Math.clamp(sanitized.fishing.markerWidth, 1, 5);
         if (sanitized.fishing.nibblesVisibility == null) sanitized.fishing.nibblesVisibility = FishingWidgetVisibility.FISHING_WARP;
         if (sanitized.fishing.nibblesSort == null) sanitized.fishing.nibblesSort = FishingNibblesSort.DIMENSION;
         if (sanitized.fishing.questsVisibility == null) sanitized.fishing.questsVisibility = FishingWidgetVisibility.FISHING_WARP;
@@ -75,6 +77,8 @@ final class HudConfigSanitizer {
         if (sanitized.protocolGraphWidget == null) sanitized.protocolGraphWidget = new ProtocolGraphWidgetConfig();
         if (sanitized.levelProgress == null) sanitized.levelProgress = new LevelProgressConfig();
         if (sanitized.popUps == null) sanitized.popUps = new PopUpsConfig();
+        if (sanitized.timeline == null) sanitized.timeline = new TimelineConfig();
+        sanitized.timeline.sanitize();
         if (sanitized.boosters == null) sanitized.boosters = new BoostersConfig();
         if (sanitized.bossRespawnMessages == null) sanitized.bossRespawnMessages = new BossRespawnMessagesConfig();
         if (sanitized.bossRespawnMessages.lowHealthFormat == null) {
@@ -164,8 +168,11 @@ final class HudConfigSanitizer {
         }
         if (sanitized.runesBag == null) sanitized.runesBag = new RunesBagConfig();
         sanitized.runesBag.setEffectOverlayScalePercent = Math.clamp(sanitized.runesBag.setEffectOverlayScalePercent, 50, 300);
-        if (sanitized.runesBag.setSelectorKeys == null || sanitized.runesBag.setSelectorKeys.length != 7) {
-            sanitized.runesBag.setSelectorKeys = RunesBagConfig.defaultSelectorKeys();
+        if (sanitized.runesBag.setSelectorKeys == null || sanitized.runesBag.setSelectorKeys.length != 9) {
+            int[] old = sanitized.runesBag.setSelectorKeys;
+            int[] keys = RunesBagConfig.defaultSelectorKeys();
+            if (old != null && old.length == 7) System.arraycopy(old, 0, keys, 0, old.length);
+            sanitized.runesBag.setSelectorKeys = keys;
         }
         sanitized.theme.customAccentRed = clampColorChannel(sanitized.theme.customAccentRed);
         sanitized.theme.customAccentGreen = clampColorChannel(sanitized.theme.customAccentGreen);

@@ -197,10 +197,22 @@ public class Client {
             HudElementRegistry.attachElementAfter(VanillaHudElements.CHAT, FrogHelperSettingsLayer, this.hudRenderer::renderSettingsOverlay);
         }
 
-        hudRenderer.registerWidget(
-                new BossHudWidget(5, 5, HudLayer.CONTENT, repository),
-                ScreenAnchor.TOP_LEFT
-        );
+        var bossHud = new BossHudWidget(5, 5, HudLayer.CONTENT, repository);
+        hudRenderer.registerWidget(bossHud, ScreenAnchor.TOP_LEFT);
+        ru.wilyfox.client.hud.fishing.FishingSpotOverlayRenderer.register();
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.player != null && client.player.tickCount % 10 == 0)
+                ru.wilyfox.client.protocol.DiamondWorldProtocolClient.worldData().tick(System.currentTimeMillis());
+        });
+        hudRenderer.registerWidget(new ru.wilyfox.client.hud.widget.ActivityWidget(20, 120, HudLayer.CONTENT,
+                ru.wilyfox.client.hud.config.WidgetCatalog.ACTIVE_QUEST), ScreenAnchor.TOP_RIGHT);
+        hudRenderer.registerWidget(new ru.wilyfox.client.hud.widget.ActivityWidget(20, 175, HudLayer.CONTENT,
+                ru.wilyfox.client.hud.config.WidgetCatalog.DUNGEON_REWARDS), ScreenAnchor.TOP_RIGHT);
+        var timeline = new ru.wilyfox.client.hud.widget.TimelineWidget(bossHud, boosterStore, potionStore,
+                activeMinersStore, sellerCooldownStore, abilityCooldownStore, wandCooldownTracker,
+                comboProgressStore, activeEffectStore);
+        hudRenderer.registerWidget(timeline, ScreenAnchor.TOP_CENTER);
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(timeline::tick);
         hudRenderer.registerWidget(
                 new BlocksPerSecondWidget(100, 100, HudLayer.CONTENT),
                 ScreenAnchor.HOTBAR_LEFT

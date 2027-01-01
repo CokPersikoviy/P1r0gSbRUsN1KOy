@@ -23,7 +23,6 @@ import java.util.regex.Pattern;
 public final class RuneSetEffectOverlay {
     private static final String MENU_NAME = "";
     private static final List<Integer> RUNE_BAG_SLOTS = List.of(11, 13, 15, 27, 35);
-    private static final List<Integer> RUNE_SET_SLOTS = List.of(0, 1, 3, 4, 5, 6, 8);
     // First lore line of the "Мешок для рун" item, which carries the whole set's already-aggregated
     // effect. Unique to that item among everything in the bag/inventory, so it's a safe anchor.
     private static final String BAG_MARKER = "используется для активации";
@@ -64,7 +63,7 @@ public final class RuneSetEffectOverlay {
      * screen opens, while still allowing a genuinely emptied set to clear it.
      */
     public static boolean isRuneBagLoaded(AbstractContainerMenu menu) {
-        for (int slotIndex : RUNE_SET_SLOTS) {
+        for (int slotIndex : RuneSetSwitcher.selectors(menu)) {
             if (slotIndex >= 0 && slotIndex < menu.slots.size() && menu.getSlot(slotIndex).hasItem()) {
                 return true;
             }
@@ -108,10 +107,10 @@ public final class RuneSetEffectOverlay {
     public static void updateCooldownStore(AbstractContainerMenu menu) {
         long longestCooldown = 0L;
 
-        for (int slotIndex : RUNE_SET_SLOTS) {
-            if (slotIndex < 0 || slotIndex >= menu.slots.size()) {
-                continue;
-            }
+        // During cooldown the server can replace the use prompt with a timer.
+        var candidates = new java.util.LinkedHashSet<>(RuneSetSwitcher.selectors(menu));
+        for (int i = 0; i < Math.min(9, menu.slots.size()); i++) candidates.add(i);
+        for (int slotIndex : candidates) {
 
             Slot slot = menu.getSlot(slotIndex);
             if (!slot.hasItem()) {
@@ -147,7 +146,7 @@ public final class RuneSetEffectOverlay {
     }
 
     private static String findSelectedSetName(AbstractContainerMenu menu) {
-        for (int slotIndex : RUNE_SET_SLOTS) {
+        for (int slotIndex : RuneSetSwitcher.selectors(menu)) {
             if (slotIndex < 0 || slotIndex >= menu.slots.size()) {
                 continue;
             }
@@ -159,7 +158,7 @@ public final class RuneSetEffectOverlay {
 
             ItemStack stack = slot.getItem();
             List<String> lore = getLoreLines(stack);
-            if (!lore.isEmpty() && RuneLore.isActiveSet(lore.getFirst())) {
+            if (lore.stream().anyMatch(RuneLore::isActiveSet)) {
                 return Formatting.stripMinecraftFormatting(stack.getHoverName().getString()).trim();
             }
         }

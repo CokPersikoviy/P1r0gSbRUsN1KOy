@@ -35,6 +35,9 @@ public final class ProtocolGraphTelemetry {
         registerRoute("comboblocks", "DwComboBlocksDecoder", "handleComboBlocks", outputs(store("comboProgressStore"), widget("ComboProgressWidget")));
         registerRoute("potiontimers", "DwPotionTimersDecoder", "handlePotionTimers", outputs(store("potionStore")));
         registerRoute("statisticinfo", "DwStatisticInfoDecoder", "handleStatisticInfo", outputs(store("activePetsStore"), store("activeMinersStore"), store("dailyBlocksStore"), state("currentGameLocation"), widget("DailyBlocksWidget")));
+        registerRoute("dungeon_rewards_expiring", "DwWorldData", "receive", outputs(state("worldData"), widget("DungeonRewardsWidget"), widget("TimelineWidget")));
+        registerRoute("dungeon_decorations", "DwWorldData", "receive", outputs(state("worldData")));
+        registerRoute("fishing_spot_positions", "DwWorldData", "receive", outputs(state("worldData")));
         registerRoute("fishingpots", "DwFishingSpotsDecoder", "handleFishingSpots", outputs(state("fishingLocationIds"), widget("FishingNibblesWidget")));
         registerRoute("spotnibbles", "DwSpotNibblesDecoder", "handleSpotNibbles", outputs(state("fishingNibbles"), widget("FishingNibblesWidget")));
         registerRoute("hourlyquestypes", "DwHourlyQuestTypesDecoder", "handleHourlyQuestTypes", outputs(state("hourlyQuestTypes"), widget("FishingQuestsWidget")));

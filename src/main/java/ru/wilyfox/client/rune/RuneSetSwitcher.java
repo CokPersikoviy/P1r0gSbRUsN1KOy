@@ -16,7 +16,6 @@ import ru.wilyfox.client.profiler.ModProfiler;
 import java.util.List;
 
 public final class RuneSetSwitcher {
-    private static final List<Integer> RUNE_SET_SLOTS = List.of(0, 1, 3, 4, 5, 6, 8);
 
     private RuneSetSwitcher() {
     }
@@ -70,7 +69,7 @@ public final class RuneSetSwitcher {
     }
 
     private static int matchDirectSelection(int keyCode, int scanCode) {
-        // Custom keys from the "Runes Bag Keybinds" settings tab (default 1-7). Read only here, inside
+        // Custom keys from the "Runes Bag Keybinds" settings tab (default 1-9). Read only here, inside
         // the rune-bag screen, so they never collide with the vanilla hotbar keys during gameplay. A raw
         // keyCode is always < MOUSE_CODE_OFFSET, so it never matches a slot bound to a mouse button.
         int[] keys = ConfigManager.get().runesBag.setSelectorKeys;
@@ -98,32 +97,38 @@ public final class RuneSetSwitcher {
             return false;
         }
 
-        int current = findSelectedSetIndex(menu);
+        var slots = selectors(menu);
+        if (slots.isEmpty()) return false;
+        int current = findSelectedSetIndex(menu, slots);
         if (current < 0) {
             current = 0;
         }
 
         int target = current + direction;
         if (target < 0) {
-            target = RUNE_SET_SLOTS.size() - 1;
-        } else if (target >= RUNE_SET_SLOTS.size()) {
+            target = slots.size() - 1;
+        } else if (target >= slots.size()) {
             target = 0;
         }
 
-        return switchToSet(client, menu, target);
+        return switchToSet(client, menu, target, slots);
     }
 
     private static boolean switchToSet(Minecraft client, AbstractContainerMenu menu, int targetIndex) {
+        return menu != null && switchToSet(client, menu, targetIndex, selectors(menu));
+    }
+
+    private static boolean switchToSet(Minecraft client, AbstractContainerMenu menu, int targetIndex, List<Integer> slots) {
         MultiPlayerGameMode gameMode = client.gameMode;
         if (menu == null || gameMode == null || client.player == null) {
             return false;
         }
 
-        if (targetIndex < 0 || targetIndex >= RUNE_SET_SLOTS.size()) {
+        if (targetIndex < 0 || targetIndex >= slots.size()) {
             return false;
         }
 
-        int slotIndex = RUNE_SET_SLOTS.get(targetIndex);
+        int slotIndex = slots.get(targetIndex);
         if (slotIndex < 0 || slotIndex >= menu.slots.size()) {
             return false;
         }
@@ -133,8 +138,8 @@ public final class RuneSetSwitcher {
             return false;
         }
 
-        String firstLoreLine = getFirstLoreLine(slot.getItem());
-        if (!RuneLore.canUseSet(firstLoreLine)) {
+        String status = selectorStatus(slot.getItem());
+        if (!RuneLore.canUseSet(status)) {
             return false;
         }
 
@@ -142,9 +147,20 @@ public final class RuneSetSwitcher {
         return true;
     }
 
-    private static int findSelectedSetIndex(AbstractContainerMenu menu) {
-        for (int i = 0; i < RUNE_SET_SLOTS.size(); i++) {
-            int slotIndex = RUNE_SET_SLOTS.get(i);
+    static List<Integer> selectors(AbstractContainerMenu menu) {
+        List<Integer> indices = new java.util.ArrayList<>(9);
+        for (int i = 0; i < menu.slots.size() && indices.size() < 9; i++) {
+            Slot slot = menu.getSlot(i);
+            if (!slot.hasItem() || slot.container instanceof net.minecraft.world.entity.player.Inventory) continue;
+            String line = selectorStatus(slot.getItem());
+            if (RuneLore.isActiveSet(line) || RuneLore.canUseSet(line)) indices.add(i);
+        }
+        return indices;
+    }
+
+    private static int findSelectedSetIndex(AbstractContainerMenu menu, List<Integer> slots) {
+        for (int i = 0; i < slots.size(); i++) {
+            int slotIndex = slots.get(i);
             if (slotIndex < 0 || slotIndex >= menu.slots.size()) {
                 continue;
             }
@@ -154,8 +170,8 @@ public final class RuneSetSwitcher {
                 continue;
             }
 
-            String firstLoreLine = getFirstLoreLine(slot.getItem());
-            if (RuneLore.isActiveSet(firstLoreLine)) {
+            String status = selectorStatus(slot.getItem());
+            if (RuneLore.isActiveSet(status)) {
                 return i;
             }
         }
@@ -163,9 +179,12 @@ public final class RuneSetSwitcher {
         return -1;
     }
 
-    private static String getFirstLoreLine(ItemStack stack) {
+    private static String selectorStatus(ItemStack stack) {
         List<String> loreLines = getLoreLines(stack);
-        return loreLines.isEmpty() ? null : loreLines.getFirst();
+        for (String line : loreLines) {
+            if (RuneLore.isActiveSet(line) || RuneLore.canUseSet(line)) return line;
+        }
+        return null;
     }
 
     private static List<String> getLoreLines(ItemStack stack) {

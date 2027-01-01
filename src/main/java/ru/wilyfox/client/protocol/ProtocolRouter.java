@@ -59,6 +59,8 @@ final class ProtocolRouter {
             case "potioncd" -> dispatch(typeId, body, () -> ProtocolPayloadHandlers.handlePotionCooldowns(state, body), state);
             case "token" -> dispatch(typeId, body, () -> ProtocolPayloadHandlers.handleToken(state, body), state);
             case "auction_price_chart" -> dispatch(typeId, body, () -> AuctionMenu.receive(body), state);
+            case "dungeon_rewards_expiring", "dungeon_decorations", "fishing_spot_positions" ->
+                    dispatch(typeId, body, () -> state.worldData.receive(typeId, body), state);
             case "auction_fetch" -> dispatch(typeId, body, () -> AuctionPrices.receive(body), state);
             case "boosters" -> dispatch(typeId, body, () -> ProtocolPayloadHandlers.handleBoosters(state, body), state);
             case "gameevent" -> dispatch(typeId, body, () -> ProtocolPayloadHandlers.handleGameEvent(state, body), state);

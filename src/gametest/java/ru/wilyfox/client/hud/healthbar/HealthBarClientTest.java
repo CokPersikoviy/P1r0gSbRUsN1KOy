@@ -2,6 +2,7 @@ package ru.wilyfox.client.hud.healthbar;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.player.RemotePlayer;
@@ -48,6 +49,18 @@ public final class HealthBarClientTest implements FabricClientGameTest {
             context.waitTicks(12);
             context.takeScreenshot("hp-open");
             context.runOnClient(mc -> {
+                var player = mc.player;
+                var other = (RemotePlayer) mc.level.getEntity(2100001);
+                other.snapTo(player.getX(), player.getY(), player.getZ() + 2);
+                other.setHealth(7);
+            });
+            context.waitTicks(6);
+            context.takeScreenshot("hp-near");
+            context.runOnClient(mc -> {
+                var player = mc.player;
+                var other = (RemotePlayer) mc.level.getEntity(2100001);
+                other.snapTo(player.getX(), player.getY(), player.getZ() + 4);
+                other.setHealth(20);
                 check("bar", "NORMAL");
                 ConfigManager.get().playerHealthBars.showNumericHp = false;
                 check("bar");
@@ -79,11 +92,11 @@ public final class HealthBarClientTest implements FabricClientGameTest {
         var camera = mc.getEntityRenderDispatcher().camera;
         var eye = camera.position();
         double y = mc.player.getY();
-        for (int distance : new int[]{20, 10, 4, 2}) {
+        for (int distance : new int[]{20, 10, 4, 2, 1}) {
             other.snapTo(eye.x, y, eye.z + distance);
             float width = measure(1, "bar", "NORMAL");
-            // 1008 px viewport, 70 degree vertical FOV. Includes the glyph's trailing advance.
-            if (Math.abs(width - 240f / distance) > 1f) throw new AssertionError("Unexpected projected HP width " + width);
+            // 1008 px viewport, 70 degree vertical FOV. Measure the fill width, capped below two blocks.
+            if (Math.abs(width - 792f / Math.max(distance, 2)) > 1f) throw new AssertionError("Unexpected projected HP width " + width);
         }
         other.snapTo(eye.x - 15, y, eye.z + 2);
         other.moveOrInterpolateTo(eye.add(15, y - eye.y, 2));
@@ -96,6 +109,15 @@ public final class HealthBarClientTest implements FabricClientGameTest {
                 measure(.5f);
             }
         }
+        // Short correction across the camera: both endpoints are inside eight blocks.
+        other.snapTo(eye.x - 3, y, eye.z + 1);
+        other.moveOrInterpolateTo(eye.add(3, y-eye.y, 1));
+        for (int tick = 0; tick < 2; tick++) {
+            other.setOldPosAndRot();
+            other.getInterpolation().interpolate();
+        }
+        measure(.5f);
+        other.getInterpolation().cancel();
         other.snapTo(eye.x, y, eye.z - 10);
         check();
         other.snapTo(eye.x, y, eye.z + 2);
@@ -114,14 +136,26 @@ public final class HealthBarClientTest implements FabricClientGameTest {
         float[] width = {0};
         var collector = (SubmitNodeCollector) Proxy.newProxyInstance(SubmitNodeCollector.class.getClassLoader(),
                 new Class<?>[]{SubmitNodeCollector.class}, (proxy, method, args) -> {
-                    if (method.getName().equals("submitCustomGeometry")) calls.add("bar");
-                    if (method.getName().equals("submitText")) {
-                        calls.add(args[5].toString());
+                    if (method.getName().equals("submitText")) throw new AssertionError("Detached health text");
+                    if (method.getName().equals("submitCustomGeometry")) {
+                        calls.add("bar");
+                        int[] count = {0};
+                        VertexConsumer out = (VertexConsumer) Proxy.newProxyInstance(VertexConsumer.class.getClassLoader(),
+                                new Class<?>[]{VertexConsumer.class}, (consumer, op, values) -> {
+                                    if (op.getName().equals("addVertex")) {
+                                        if (count[0]++ >= 12 && (Math.abs((float) values[1]) > 22 ||
+                                                (float) values[2] < 0 || (float) values[2] > 5))
+                                            throw new AssertionError("Digit outside fill bounds");
+                                    }
+                                    return consumer;
+                                });
+                        var pose = ((PoseStack)args[0]).last().copy();
+                        ((SubmitNodeCollector.CustomGeometryRenderer) args[2]).render(pose, out);
+                        if (count[0] > 12) calls.add(args[1] == PlayerHealthBarRenderer.BarTypes.VISIBLE ? "NORMAL" : "SEE_THROUGH");
                         var mc = net.minecraft.client.Minecraft.getInstance();
                         var view = mc.getEntityRenderDispatcher().camera.getViewRotationMatrix(new org.joml.Matrix4f());
-                        var matrix = view.mul(((PoseStack)args[0]).last().pose());
-                        float advance = mc.font.width((net.minecraft.util.FormattedCharSequence) args[3]);
-                        width[0] = (float)(advance * matrix.m00() * 504 / (-matrix.m32() * Math.tan(Math.toRadians(35))));
+                        var matrix = view.mul(pose.pose());
+                        width[0] = (float)(44 * matrix.m00() * 504 / (-matrix.m32() * Math.tan(Math.toRadians(35))));
                     }
                     return method.getName().equals("order") ? proxy : null;
                 });

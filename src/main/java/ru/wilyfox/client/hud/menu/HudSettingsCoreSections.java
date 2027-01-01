@@ -69,6 +69,26 @@ final class HudSettingsCoreSections {
         section(items, "Highlights");
         toggle(items, "Dungeon decorations highlight", () -> ConfigManager.get().render.dungeonDecorationHighlight,
                 value -> ConfigManager.get().render.dungeonDecorationHighlight = value);
+        toggle(items, "Dungeon reward reminders", () -> ConfigManager.get().render.dungeonRewardAlerts,
+                value -> ConfigManager.get().render.dungeonRewardAlerts = value);
+        items.add(toggle("Common decorations", () -> ConfigManager.get().render.commonDecorations,
+                value -> ConfigManager.get().render.commonDecorations = value)
+                .withVisibility(() -> ConfigManager.get().render.dungeonDecorationHighlight));
+        items.add(new ColorPickerSettingsComponent("Common color", () -> ConfigManager.get().render.commonColor,
+                value -> ConfigManager.get().render.commonColor = value)
+                .withVisibility(() -> ConfigManager.get().render.dungeonDecorationHighlight && ConfigManager.get().render.commonDecorations));
+        items.add(toggle("Sturdy decorations", () -> ConfigManager.get().render.sturdyDecorations,
+                value -> ConfigManager.get().render.sturdyDecorations = value)
+                .withVisibility(() -> ConfigManager.get().render.dungeonDecorationHighlight));
+        items.add(new ColorPickerSettingsComponent("Sturdy color", () -> ConfigManager.get().render.sturdyColor,
+                value -> ConfigManager.get().render.sturdyColor = value)
+                .withVisibility(() -> ConfigManager.get().render.dungeonDecorationHighlight && ConfigManager.get().render.sturdyDecorations));
+        items.add(toggle("Large sturdy decorations", () -> ConfigManager.get().render.largeSturdyDecorations,
+                value -> ConfigManager.get().render.largeSturdyDecorations = value)
+                .withVisibility(() -> ConfigManager.get().render.dungeonDecorationHighlight));
+        items.add(new ColorPickerSettingsComponent("Large sturdy color", () -> ConfigManager.get().render.largeSturdyColor,
+                value -> ConfigManager.get().render.largeSturdyColor = value)
+                .withVisibility(() -> ConfigManager.get().render.dungeonDecorationHighlight && ConfigManager.get().render.largeSturdyDecorations));
         items.add(toggle("Useful items highlight", () -> ConfigManager.get().render.usefulItemsHighlight,
                 value -> ConfigManager.get().render.usefulItemsHighlight = value).withWarningTooltip("Performance sensitive"));
 

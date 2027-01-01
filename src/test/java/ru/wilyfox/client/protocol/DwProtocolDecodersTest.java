@@ -349,6 +349,9 @@ class DwProtocolDecodersTest {
         assertEquals(DwAuction.Period.WEEK, chart.period());
         assertEquals(15.75, chart.points().get(456L));
         assertEquals(12345, chart.expiresAt());
+        assertEquals(-1, chart.currentPrice());
+        writeDouble(data, 25.5);
+        assertEquals(25.5, DwAuction.chart(data.toByteArray()).currentPrice());
     }
 
     @Test
@@ -365,6 +368,59 @@ class DwProtocolDecodersTest {
         assertEquals(new java.util.UUID(123,456), result.request());
         assertEquals(19.25, result.prices().get("iron"));
         assertEquals(12345, result.expiresAt());
+        assertTrue(result.noListings().isEmpty());
+        writeVarInt(data, 1);
+        writeString(data, "iron");
+        assertTrue(DwAuction.prices(data.toByteArray()).noListings().contains("iron"));
+    }
+
+    @Test
+    void worldSnapshotsReplaceOnlyOnSuccess() throws IOException {
+        var world = new DwWorldData();
+        assertEquals(DwWorldData.Decoration.COMMON, world.decoration(10271));
+        var data = new ByteArrayOutputStream();
+        writeVarInt(data, 1);
+        writeVarInt(data, 42);
+        writeVarInt(data, 2);
+        assertTrue(world.receive("dungeon_decorations", data.toByteArray()));
+        assertNull(world.decoration(10271));
+        assertFalse(world.receive("dungeon_decorations", new byte[0]));
+        assertEquals(DwWorldData.Decoration.LARGE_STURDY, world.decoration(42));
+        data.reset();
+        writeVarInt(data, 1);
+        writeString(data, "lake");
+        for (double n : new double[]{1.5, 65, -12}) writeDouble(data, n);
+        assertTrue(world.receive("fishing_spot_positions", data.toByteArray()));
+        assertTrue(world.spots("river").isEmpty());
+        assertEquals(-12, world.spots("Lake").getFirst().z);
+        data.reset();
+        writeVarInt(data, 0);
+        assertTrue(world.receive("fishing_spot_positions", data.toByteArray()));
+        assertTrue(world.spots("lake").isEmpty());
+    }
+
+    @Test
+    void dungeonRemindersSurviveRepeatedPacketsAndCancelOnClaim() throws IOException {
+        var world = new DwWorldData();
+        long end = System.currentTimeMillis() + 700_000;
+        for (int count : new int[]{3, 2, 0}) {
+            var data = new ByteArrayOutputStream();
+            writeString(data, "fort");
+            writeString(data, "Fortress");
+            writeVarInt(data, count);
+            writeLong(data, end);
+            assertTrue(world.receive("dungeon_rewards_expiring", data.toByteArray()));
+            if (count == 0) break;
+            var reward = world.rewards().getFirst();
+            assertEquals(count, reward.items());
+            assertEquals(count == 3 ? 10 : 0, world.reminder(reward, end - 600_000));
+            if (count == 2) {
+                assertEquals(5, world.reminder(reward, end - 299_999));
+                assertEquals(1, world.reminder(reward, end - 60_000));
+                assertEquals(0, world.reminder(reward, end - 100));
+            }
+        }
+        assertTrue(world.rewards().isEmpty());
     }
 
     @Test

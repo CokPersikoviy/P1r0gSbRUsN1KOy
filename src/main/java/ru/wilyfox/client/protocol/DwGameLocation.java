@@ -36,6 +36,8 @@ public record DwGameLocation(String id) {
             Map.entry("miner", "Spawn"),
             Map.entry("craft", "Spawn"),
             Map.entry("alchemy", "Alchemy"),
+            Map.entry("alchemy_end", "Ender Alchemy"),
+            Map.entry("nether_alchemy", "Nether Alchemy"),
             Map.entry("pvp", "PvP Arena"),
             Map.entry("market", "Market"),
             Map.entry("auction", "Auction"),
@@ -193,7 +195,7 @@ public record DwGameLocation(String id) {
     }
 
     public boolean isAlchemy() {
-        return normalizedId().startsWith("alchemy");
+        return normalizedId().startsWith("alchemy") || normalizedId().equals("nether_alchemy");
     }
 
     public boolean isSiege() {

@@ -1,6 +1,9 @@
 package ru.wilyfox.mixin;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import ru.wilyfox.client.hud.widget.QuestPanel;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.LerpingBossEvent;
 import net.minecraft.world.BossEvent;
@@ -28,6 +31,12 @@ public abstract class BossHealthOverlay implements BossHealthOverlayAccessor {
     @Shadow
     protected abstract void extractBar(GuiGraphicsExtractor guiGraphics, int i, int j, BossEvent bossEvent);
 
+    @ModifyExpressionValue(method = "extractRenderState", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/components/LerpingBossEvent;getName()Lnet/minecraft/network/chat/Component;"))
+    private Component froghelper$questText(Component original) {
+        return QuestPanel.bossText(original);
+    }
+
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
     private void froghelper$cancelVanillaRender(GuiGraphicsExtractor guiGraphics, CallbackInfo ci) {
         if (WidgetCatalog.BOSS_BAR.isAdded()) {
@@ -47,7 +56,7 @@ public abstract class BossHealthOverlay implements BossHealthOverlayAccessor {
         int maxHeight = minecraft.getWindow().getGuiScaledHeight() / 3;
 
         for (LerpingBossEvent event : events.values()) {
-            int textWidth = minecraft.font.width(event.getName());
+            int textWidth = minecraft.font.width(QuestPanel.bossText(event.getName()));
             int rowWidth = Math.max(182, textWidth);
 
             int barX = startX + (widgetWidth - 182) / 2;
@@ -57,7 +66,7 @@ public abstract class BossHealthOverlay implements BossHealthOverlayAccessor {
             int barY = rowTop + 8;
 
             extractBar(context, barX, barY, event);
-            context.text(minecraft.font, event.getName(), textX, textY, 0xFFFFFFFF);
+            context.text(minecraft.font, QuestPanel.bossText(event.getName()), textX, textY, 0xFFFFFFFF);
 
             rowTop += 19;
             rendered++;
@@ -101,7 +110,7 @@ public abstract class BossHealthOverlay implements BossHealthOverlayAccessor {
         int horizontalPadding = 94;
 
         for (LerpingBossEvent event : events.values()) {
-            int textWidth = minecraft.font.width(event.getName());
+            int textWidth = minecraft.font.width(QuestPanel.bossText(event.getName()));
             if (textWidth > maxWidth) {
                 maxWidth = textWidth;
             }

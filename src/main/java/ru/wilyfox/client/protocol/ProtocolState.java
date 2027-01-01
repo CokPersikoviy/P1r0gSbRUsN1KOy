@@ -74,7 +74,10 @@ final class ProtocolState {
     Map<Integer, DwHourlyQuestProgress> hourlyQuestProgress = new LinkedHashMap<>();
     Map<String, DwQuest> quests = new LinkedHashMap<>();
 
+    DwWorldData worldData = new DwWorldData();
+
     void resetRuntimeState() {
+        worldData = new DwWorldData();
         raidMine.reset();
         gameToken = null;
         worldContextRevision++;

@@ -8,6 +8,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class HudConfigSanitizerTest {
     private final Gson gson = new Gson();
 
+    @Test void migrateRuneKeysWithoutLosingMouseBindings() {
+        var config = new HudConfig();
+        config.runesBag.setSelectorKeys = new int[]{1004, 50, 51, 52, 53, 54, 55};
+        config.fishing.markerShape = null;
+        config.fishing.markerWidth = 100;
+        var loaded = HudConfigSanitizer.sanitize(config);
+        assertArrayEquals(new int[]{1004, 50, 51, 52, 53, 54, 55, 56, 57}, loaded.runesBag.setSelectorKeys);
+        assertEquals(5, loaded.fishing.markerWidth);
+        assertEquals(FishingConfig.MarkerShape.RING, loaded.fishing.markerShape);
+    }
+
     @Test void legacySnapsHaveZeroOffsetsAndNewPreferencesAreSanitized() {
         var old = HudConfigSanitizer.sanitize(gson.fromJson("""
             {"widgetLayouts":{"BossHudWidget":{"snapTarget":"BoostersWidget","snapOwnCorner":"TOP_LEFT","snapTargetCorner":"TOP_RIGHT"}}}

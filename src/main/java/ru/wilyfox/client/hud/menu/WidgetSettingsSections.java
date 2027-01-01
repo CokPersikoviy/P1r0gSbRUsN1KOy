@@ -1,5 +1,6 @@
 package ru.wilyfox.client.hud.menu;
 
+import ru.wilyfox.client.hud.config.TimelineConfig;
 import ru.wilyfox.client.hud.config.BossTimerSourceMode;
 import ru.wilyfox.client.hud.config.BossWidgetConfig;
 import ru.wilyfox.client.hud.config.ConfigManager;
@@ -115,6 +116,21 @@ final class WidgetSettingsSections {
             case CRAFT_RECIPE -> {
                 toggle(items, "Compact Craft Recipe", () -> ConfigManager.get().craftRecipe.compact,
                         value -> ConfigManager.get().craftRecipe.compact = value);
+            }
+            case TIMELINE -> {
+                items.add(cycle("Time horizon", () -> ConfigManager.get().timeline.minutes,
+                        value -> ConfigManager.get().timeline.minutes = value,
+                        TimelineConfig.HORIZONS.toArray(Integer[]::new), value -> value + " min"));
+                for (var category : TimelineConfig.Category.values()) {
+                    switch (category) {
+                        case BOSSES -> items.add(new BreakLineSettingsComponent("Events"));
+                        case BOOSTERS -> items.add(new BreakLineSettingsComponent("Boosters and potions"));
+                        case ABILITIES -> items.add(new BreakLineSettingsComponent("Other timers"));
+                        default -> {}
+                    }
+                    toggle(items, category.label, () -> ConfigManager.get().timeline.shows(category),
+                            value -> ConfigManager.get().timeline.setShown(category, value));
+                }
             }
             case BOOSTERS -> {
                 toggle(items, "Compact Boosters", () -> ConfigManager.get().boosters.compact,

@@ -17,7 +17,6 @@ import ru.wilyfox.boss.BossStaticIconLookup;
 import ru.wilyfox.client.hud.HudEditingScreen;
 import ru.wilyfox.client.hud.internal.HudFrameClock;
 import ru.wilyfox.utils.MouseUtils;
-import ru.wilyfox.client.hud.config.BossTimerSourceMode;
 import ru.wilyfox.client.boss.BossTimerFilter;
 import ru.wilyfox.client.boss.BossTimerRowFormatter;
 import ru.wilyfox.client.hud.config.BossTimerElement;
@@ -442,17 +441,8 @@ public class BossHudWidget extends AbstractWidget {
     private List<BossInfo> computeVisibleBosses() {
         int maxBosses = ConfigManager.get().bossWidget.maxBosses;
         int playerLevel = DiamondWorldProtocolClient.getCurrentLevel();
-        BossTimerSourceMode sourceMode = ConfigManager.get().bossWidget.sourceMode;
-
         List<BossInfo> result = new ArrayList<>();
-
-        Iterable<BossInfo> source = switch (sourceMode) {
-            case WORLD_ONLY -> repository.getAllWorld();
-            case PROTOCOL_ONLY -> repository.getAllProtocol();
-            case PROTOCOL_PREFERRED -> repository.getAllMerged();
-        };
-
-        for (BossInfo boss : source) {
+        for (BossInfo boss : timerSource()) {
             if (!BossTimerFilter.accepts(boss, playerLevel)) {
                 continue;
             }
@@ -639,6 +629,14 @@ public class BossHudWidget extends AbstractWidget {
         }
     }
 
+    Iterable<BossInfo> timerSource() {
+        return switch (ConfigManager.get().bossWidget.sourceMode) {
+            case WORLD_ONLY -> repository.getAllWorld();
+            case PROTOCOL_ONLY -> repository.getAllProtocol();
+            case PROTOCOL_PREFERRED -> repository.getAllMerged();
+        };
+    }
+
     private ItemStack getBossIcon(BossInfo boss) {
         BossIconInfo protocolIcon = DiamondWorldProtocolClient.getBossIconByLevel(boss.getLevel());
         long revision = repository.getIconRevision();
@@ -646,6 +644,12 @@ public class BossHudWidget extends AbstractWidget {
         if (cached != null && cached.revision() == revision && Objects.equals(cached.protocol(), protocolIcon)) {
             return cached.stack();
         }
+        ItemStack stack = resolveIcon(boss, protocolIcon);
+        resolvedIcons.put(boss, new ResolvedIcon(protocolIcon, revision, stack));
+        return stack;
+    }
+
+    ItemStack resolveIcon(BossInfo boss, BossIconInfo protocolIcon) {
         ItemStack stack;
         if (protocolIcon != null) {
             stack = getOrCreateCachedIcon(protocolIcon);
@@ -656,7 +660,6 @@ public class BossHudWidget extends AbstractWidget {
                 stack = icon == null ? new ItemStack(Items.CLOCK) : getOrCreateCachedIcon(icon);
             }
         }
-        resolvedIcons.put(boss, new ResolvedIcon(protocolIcon, revision, stack));
         return stack;
     }
 

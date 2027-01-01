@@ -31,7 +31,7 @@ final class HudSettingsFeatureSections {
                         value -> ConfigManager.get().runesBag.setEffectOverlayScalePercent = value,
                         50, 300).withFormatter(value -> value + "%")
         );
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 9; i++) {
             final int index = i;
             componentsByCategory.get(SettingsCategory.RUNES_BAG_KEYBINDS).add(
                     new KeybindSettingsComponent(
@@ -383,6 +383,22 @@ final class HudSettingsFeatureSections {
                         value -> ConfigManager.get().fishing.showFishingMarkers = value
                 )
         );
+        var markers = componentsByCategory.get(SettingsCategory.FISHING);
+        markers.add(new CycleSettingsComponent<>(0, 0, 0, 0, "Marker shape",
+                () -> ConfigManager.get().fishing.markerShape, v -> ConfigManager.get().fishing.markerShape = v,
+                ru.wilyfox.client.hud.config.FishingConfig.MarkerShape.values(),
+                v -> v == ru.wilyfox.client.hud.config.FishingConfig.MarkerShape.BOX ? "Box" : "Ring")
+                .withVisibility(() -> ConfigManager.get().fishing.showFishingMarkers));
+        markers.add(new CycleSettingsComponent<>(0, 0, 0, 0, "Marker width",
+                () -> ConfigManager.get().fishing.markerWidth, v -> ConfigManager.get().fishing.markerWidth = v,
+                new Integer[]{1, 2, 3, 4, 5}, v -> v + " px")
+                .withVisibility(() -> ConfigManager.get().fishing.showFishingMarkers));
+        markers.add(new ToggleSettingsComponent(0, 0, 0, 0, "Marker theme color",
+                () -> ConfigManager.get().fishing.markerTheme, v -> ConfigManager.get().fishing.markerTheme = v)
+                .withVisibility(() -> ConfigManager.get().fishing.showFishingMarkers));
+        markers.add(new ColorPickerSettingsComponent("Marker color", () -> ConfigManager.get().fishing.markerColor,
+                v -> ConfigManager.get().fishing.markerColor = v)
+                .withVisibility(() -> ConfigManager.get().fishing.showFishingMarkers && !ConfigManager.get().fishing.markerTheme));
 
         componentsByCategory.get(SettingsCategory.FISHING).add(
                 new ToggleSettingsComponent(0, 0, 0, 0, "Cast preview",

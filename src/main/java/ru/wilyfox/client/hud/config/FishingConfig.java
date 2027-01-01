@@ -3,6 +3,11 @@ package ru.wilyfox.client.hud.config;
 public class FishingConfig {
     public boolean showPetExperienceOverlay = true;
     public int petExperienceOverlayScalePercent = 100;
+    public enum MarkerShape { RING, BOX }
+    public MarkerShape markerShape = MarkerShape.RING;
+    public int markerWidth = 3;
+    public boolean markerTheme = true;
+    public int markerColor = 0xFFFFFFFF;
     public boolean showFishingMarkers = true;
     public boolean showCastPreview = false;
     public boolean showFishingNibblesWidget = false;

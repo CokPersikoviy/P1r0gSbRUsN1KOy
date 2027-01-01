@@ -125,6 +125,7 @@ final class ProtocolTransport {
     }
 
     private static void reset(ProtocolState state) {
+        AuctionBuyGuard.INSTANCE.reset();
         AuctionMenu.reset();
         AuctionPrices.reset();
         state.resetRuntimeState();

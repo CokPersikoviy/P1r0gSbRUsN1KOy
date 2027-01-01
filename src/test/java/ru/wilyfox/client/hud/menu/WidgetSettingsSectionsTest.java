@@ -10,7 +10,7 @@ class WidgetSettingsSectionsTest {
         var expected = Map.ofEntries(
                 Map.entry(WidgetCatalog.LEVEL_PROGRESS, 1), Map.entry(WidgetCatalog.ESTIMATED_TPS, 1),
                 Map.entry(WidgetCatalog.LEVEL_GOAL, 7), Map.entry(WidgetCatalog.NEARBY_WORMS, 4), Map.entry(WidgetCatalog.NEARBY_BARRELS, 4), Map.entry(WidgetCatalog.NEARBY_CRYSTALS, 4),
-                Map.entry(WidgetCatalog.FPS, 1),
+                Map.entry(WidgetCatalog.FPS, 1), Map.entry(WidgetCatalog.TIMELINE, 22),
                 Map.entry(WidgetCatalog.IMAGE, 5),
                 Map.entry(WidgetCatalog.MINING_STATISTICS, 41),
                 Map.entry(WidgetCatalog.ROULETTE, 2),
@@ -34,7 +34,7 @@ class WidgetSettingsSectionsTest {
             for (var control : controls) assertTrue(labels.add(control.label) || widget == WidgetCatalog.BOSS_TIMERS && control.label.equals("Color code")
                     || widget == WidgetCatalog.NEARBY_BARRELS || widget == WidgetCatalog.NEARBY_CRYSTALS, "Duplicated control: " + control.label);
         }
-        assertEquals(117, labels.size());
+        assertEquals(139, labels.size());
         assertEquals(List.of("Compact Boosters", "Shards", "Money", "Shaft", "Craft", "Nibble", "Treasure"),
                 WidgetSettingsSections.create(WidgetCatalog.BOOSTERS).stream()
                         .filter(ToggleSettingsComponent.class::isInstance).map(control -> control.label).toList());

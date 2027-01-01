@@ -49,6 +49,7 @@ public class HudConfig {
     public NearbyMineWidgetConfig nearbyBarrels = new NearbyMineWidgetConfig();
     public NearbyMineWidgetConfig nearbyCrystals = new NearbyMineWidgetConfig();
     public PopUpsConfig popUps = new PopUpsConfig();
+    public TimelineConfig timeline = new TimelineConfig();
     public BoostersConfig boosters = new BoostersConfig();
     public BossRespawnMessagesConfig bossRespawnMessages = new BossRespawnMessagesConfig();
     public DiscordRpcConfig discordRpc = new DiscordRpcConfig();

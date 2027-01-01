@@ -67,7 +67,8 @@ public abstract class AbstractContainerScreenMixin {
     private void froghelper$inspectRecipes(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         double mouseX = event.x(), mouseY = event.y();
         int button = event.button();
-        if (AuctionMenu.click((Screen) (Object) this, mouseX, mouseY, button)) {
+        if (ru.wilyfox.client.protocol.AuctionBuyGuard.INSTANCE.click((Screen)(Object)this, menu.containerId, mouseX, mouseY, button)
+                || AuctionMenu.click((Screen) (Object) this, mouseX, mouseY, button)) {
             froghelper$auctionButton = button;
             cir.setReturnValue(true);
             return;
@@ -123,7 +124,9 @@ public abstract class AbstractContainerScreenMixin {
         try (ModProfiler.Scope ignored = ModProfiler.getInstance().scope("ui/containerOverlay/render")) {
             froghelper$renderContainerOverlays(context);
             Screen screen = (Screen) (Object) this;
+            ru.wilyfox.client.protocol.AuctionDebug.hover(menu.containerId, hoveredSlot == null ? -1 : hoveredSlot.index, context);
             AuctionMenu.render(screen, context, mouseX, mouseY);
+            ru.wilyfox.client.protocol.AuctionBuyGuard.INSTANCE.render(screen, menu.containerId, context);
             if (AuctionMenu.covers(screen, mouseX, mouseY)) hoveredSlot = null;
         }
     }

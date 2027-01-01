@@ -188,7 +188,15 @@ public final class AuctionMenu {
                         tracked.containsKey(chart.itemId()) ? "Stop tracking" : "Track price", false);
             }
         }
-        text(g, x+5, y+144, status, WIDTH-10);
+        String detail = status;
+        if (!list && detail.isEmpty() && chart != null) {
+            if (chart.currentPrice() > 0 && Double.isFinite(chart.currentPrice()))
+                detail = "Cheapest lot " + amount(chart.currentPrice());
+            else if (!chart.points().isEmpty())
+                detail = (chart.currentPrice() == 0 ? "No listings · " : "") + "Last sale " + amount(chart.points().lastEntry().getValue());
+            else if (chart.currentPrice() == 0) detail = "No listings";
+        }
+        text(g, x+5, y+144, detail, WIDTH-10);
     }
 
     private static void text(GuiGraphicsExtractor g, int x, int y, String s, int width) {
@@ -205,16 +213,17 @@ public final class AuctionMenu {
 
     // Collapse up to 4096 samples once, preserving the extrema in each pixel column.
     private static Plot plot;
-    private static final class Plot {
+    static final class Plot {
         final Chart source;
-        final double start, span;
+        final double start, span, min, max;
         final String low, high;
         final int[] top = new int[171], bottom = new int[171];
 
         Plot(Chart source) {
             this.source = source;
             var points = source.points();
-            double min = Collections.min(points.values()), max = Collections.max(points.values());
+            min = Collections.min(points.values());
+            max = Collections.max(points.values());
             low = "Min " + amount(min);
             high = "Max " + amount(max);
             start = points.firstKey();
@@ -222,8 +231,8 @@ public final class AuctionMenu {
             Arrays.fill(top, 71);
             int lastX = -1, lastY = 0;
             for (var point : points.entrySet()) {
-                int px = (int) Math.round(170 * ((point.getKey()-start)/span));
-                int py = 68 - (max == min ? 26 : (int) Math.round(52*((point.getValue()-min)/(max-min))));
+                int px = column(point.getKey());
+                int py = height(point.getValue());
                 if (lastX < 0) {
                     lastX = px;
                     lastY = py;
@@ -239,6 +248,21 @@ public final class AuctionMenu {
                 lastY = py;
             }
         }
+
+        int column(long time) { return (int) Math.round(170 * ((time - start) / span)); }
+
+        int height(double value) {
+            return 68 - (max == min ? 26 : (int) Math.round(52 * ((value - min) / (max - min))));
+        }
+
+        Map.Entry<Long, Double> nearest(int column) {
+            double time = start + span * Math.clamp(column, 0, 170) / 170;
+            var before = source.points().floorEntry((long) Math.floor(time));
+            var after = source.points().ceilingEntry((long) Math.ceil(time));
+            if (before == null) return after;
+            if (after == null) return before;
+            return time - before.getKey() <= after.getKey() - time ? before : after;
+        }
     }
 
     private static void graph(GuiGraphicsExtractor g, int x, int y, int mx, int my) {
@@ -248,7 +272,6 @@ public final class AuctionMenu {
             return;
         }
         if (plot == null || plot.source != chart) plot = new Plot(chart);
-        double start = plot.start, span = plot.span;
         text(g, x, y, plot.low, 83);
         text(g, x+86, y, plot.high, 86);
         HudSurface.fillRounded(g, x, y+13, 172, 58, 4, WidgetTheme.PANEL_BG_SOFT);
@@ -257,12 +280,16 @@ public final class AuctionMenu {
                 g.fill(x+j, y+plot.top[j], x+j+1, y+plot.bottom[j]+1, WidgetTheme.TEXT_ACCENT);
         }
         if (mx >= x && mx <= x+171 && my >= y+13 && my <= y+71) {
-            long t = (long) (start + span*(mx-x)/170);
-            var a = points.floorEntry(t);
-            var b = points.ceilingEntry(t);
-            var near = a == null || (b != null && t-a.getKey() > b.getKey()-t) ? b : a;
-            g.fill(mx, y+13, mx+1, y+71, WidgetTheme.ACCENT_LINE);
-            text(g, x, y+74, "Price " + near.getValue(), 172);
+            var near = plot.nearest(mx - x);
+            int px = x + plot.column(near.getKey());
+            int py = y + plot.height(near.getValue());
+            g.fill(px, y+13, px+1, y+71, WidgetTheme.ACCENT_LINE);
+            g.fill(px-1, py-1, px+2, py+2, WidgetTheme.TEXT_SOFT);
+            String label = "Price " + amount(near.getValue());
+            String full = AuctionPrices.fullAmount(near.getValue());
+            if (Math.abs(near.getValue()) >= 1e6 && Minecraft.getInstance().font.width(label + "  (" + full + ")") <= 172)
+                label += "  (" + full + ")";
+            text(g, x, y+74, label, 172);
         }
     }
 }

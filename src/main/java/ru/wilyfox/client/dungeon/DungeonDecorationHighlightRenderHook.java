@@ -22,8 +22,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class DungeonDecorationHighlightRenderHook {
-    private static final GizmoStyle STYLE = GizmoStyle.stroke(0xFFFFCF24, 2.0F);
-    private static final List<AABB> BOXES = new ArrayList<>();
+    private record Box(AABB bounds, GizmoStyle style) {}
+    private static final List<Box> BOXES = new ArrayList<>();
     private static ClientLevel cachedLevel;
     private static long cachedTick = Long.MIN_VALUE;
     private static String cachedLocation;
@@ -58,18 +58,20 @@ public final class DungeonDecorationHighlightRenderHook {
                 cachedTick = tick;
                 cachedLocation = location;
                 for (Entity entity : mc.level.entitiesForRendering()) {
-                    if (entity instanceof Display.ItemDisplay itemDisplay && !entity.isRemoved() && shouldHighlight(itemDisplay)) {
+                    if (entity instanceof Display.ItemDisplay itemDisplay && !entity.isRemoved()) {
+                        var style = style(itemDisplay);
+                        if (style == null) continue;
                         Vec3 position = itemDisplay.position();
-                        BOXES.add(AABB.ofSize(new Vec3(position.x, position.y + BOX_SIZE * 0.5D, position.z),
-                                BOX_SIZE, BOX_SIZE, BOX_SIZE));
+                        BOXES.add(new Box(AABB.ofSize(new Vec3(position.x, position.y + BOX_SIZE * 0.5D, position.z),
+                                BOX_SIZE, BOX_SIZE, BOX_SIZE), style));
                     }
                 }
             }
 
             if (BOXES.isEmpty()) return;
             try (var collection = context.levelRenderer().collectPerFrameRenderThreadGizmos()) {
-                for (AABB box : BOXES) {
-                    Gizmos.cuboid(box, STYLE);
+                for (Box box : BOXES) {
+                    Gizmos.cuboid(box.bounds(), box.style());
                 }
             }
         }
@@ -82,24 +84,30 @@ public final class DungeonDecorationHighlightRenderHook {
         cachedLocation = null;
     }
 
-    private static boolean shouldHighlight(Display.ItemDisplay itemDisplay) {
+    private static GizmoStyle style(Display.ItemDisplay itemDisplay) {
         ItemStack stack = itemDisplay.getSlot(0).get();
         if (stack.isEmpty()) {
-            return false;
+            return null;
         }
 
         CustomModelData customModelData = stack.get(DataComponents.CUSTOM_MODEL_DATA);
         if (customModelData == null) {
-            return false;
+            return null;
         }
 
         Float firstValue = customModelData.getFloat(0);
         if (firstValue == null) {
-            return false;
+            return null;
         }
 
         int cmd = (int) (float) firstValue;
-        return (cmd >= 10271 && cmd <= 10282) || (cmd >= 10311 && cmd <= 10327);
+        var config = ConfigManager.get().render;
+        return switch (DiamondWorldProtocolClient.worldData().decoration(cmd)) {
+            case null -> null;
+            case COMMON -> config.commonDecorations ? GizmoStyle.stroke(config.commonColor | 0xFF000000, 2) : null;
+            case STURDY -> config.sturdyDecorations ? GizmoStyle.stroke(config.sturdyColor | 0xFF000000, 2) : null;
+            case LARGE_STURDY -> config.largeSturdyDecorations ? GizmoStyle.stroke(config.largeSturdyColor | 0xFF000000, 2) : null;
+        };
     }
 
 }

@@ -28,6 +28,7 @@ public class ConnectionMixin {
             boolean flush,
             CallbackInfo ci
     ) {
+        ru.wilyfox.client.protocol.AuctionDebug.packet(packet);
         ModProfiler.getInstance().recordNetworkPacket("serverbound", packet);
     }
 }

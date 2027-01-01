@@ -35,6 +35,34 @@ import net.minecraft.core.particles.ParticleTypes;
 
 @Mixin(ClientPacketListener.class)
 public class ClientPacketListenerMixin {
+    @Inject(method = "handleOpenScreen", at = @At("TAIL"))
+    private void froghelper$auctionOpenScreen(net.minecraft.network.protocol.game.ClientboundOpenScreenPacket packet, CallbackInfo ci) {
+        ru.wilyfox.client.protocol.AuctionBuyGuard.INSTANCE.open(packet);
+        ru.wilyfox.client.protocol.AuctionDebug.packet(packet);
+    }
+
+    @Inject(method = "handleContainerContent", at = @At("TAIL"))
+    private void froghelper$auctionContainerContent(net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket packet, CallbackInfo ci) {
+        ru.wilyfox.client.protocol.AuctionBuyGuard.INSTANCE.content(packet.containerId());
+        ru.wilyfox.client.protocol.AuctionDebug.packet(packet);
+    }
+
+    @Inject(method = "handleContainerSetSlot", at = @At("TAIL"))
+    private void froghelper$auctionContainerSetSlot(net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
+        ru.wilyfox.client.protocol.AuctionDebug.packet(packet);
+    }
+
+    @Inject(method = "handleContainerSetData", at = @At("TAIL"))
+    private void froghelper$auctionContainerSetData(net.minecraft.network.protocol.game.ClientboundContainerSetDataPacket packet, CallbackInfo ci) {
+        ru.wilyfox.client.protocol.AuctionDebug.packet(packet);
+    }
+
+    @Inject(method = "handleContainerClose", at = @At("TAIL"))
+    private void froghelper$auctionContainerClose(net.minecraft.network.protocol.game.ClientboundContainerClosePacket packet, CallbackInfo ci) {
+        ru.wilyfox.client.protocol.AuctionBuyGuard.INSTANCE.reset();
+        ru.wilyfox.client.protocol.AuctionDebug.packet(packet);
+    }
+
     @Inject(method = "sendCommand", at = @At("HEAD"))
     private void froghelper$trackCommandSend(String command, CallbackInfo ci) {
         // Timeline marker only; command arguments can contain private messages or other secrets.

@@ -12,8 +12,12 @@ final class DwAuction {
     static final int MAX_ID = 256;
     enum Period { NONE, DAY, WEEK, MONTH, SEASON }
     record Chart(UUID request, String name, Period period, NavigableMap<Long, Double> points,
-                 long expiresAt, String itemId) {}
-    record Prices(UUID request, long expiresAt, Map<String, Double> prices) {}
+                 long expiresAt, String itemId, double currentPrice) {
+        Chart(UUID request, String name, Period period, NavigableMap<Long, Double> points, long expiresAt, String itemId) {
+            this(request, name, period, points, expiresAt, itemId, -1);
+        }
+    }
+    record Prices(UUID request, long expiresAt, Map<String, Double> prices, Set<String> noListings) {}
 
     static byte[] history(UUID id, Period period) {
         if (period == Period.NONE) throw new IllegalArgumentException("Invalid period");
@@ -70,7 +74,7 @@ final class DwAuction {
             }
             long expires = readLong(b);
             String item = b.isReadable() ? readString(b, MAX_ID) : "";
-            return new Chart(id, name, Period.values()[period], points, expires, item);
+            return new Chart(id, name, Period.values()[period], points, expires, item, b.readableBytes() >= 8 ? readDouble(b) : -1);
         } finally {
             b.release();
         }
@@ -87,9 +91,13 @@ final class DwAuction {
             for (int i = 0; i < count; i++) {
                 String item = readString(b, MAX_ID);
                 double price = readDouble(b);
-                if (Double.isFinite(price)) prices.put(item, price);
+                if (Double.isFinite(price) && price >= 0) prices.put(item, price);
             }
-            return new Prices(id, expires, prices);
+            int missing = b.isReadable() ? readCollectionSize(b) : 0;
+            if (missing > LIMIT) throw new IllegalArgumentException("Too many unavailable items");
+            Set<String> noListings = new HashSet<>();
+            for (int i = 0; i < missing; i++) noListings.add(readString(b, MAX_ID));
+            return new Prices(id, expires, prices, noListings);
         } finally {
             b.release();
         }

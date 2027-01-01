@@ -17,6 +17,14 @@ import ru.wilyfox.client.wand.WandCooldownTracker;
 
 @Mixin(MultiPlayerGameMode.class)
 public class MultiPlayerGameModeMixin {
+    @Inject(method = "handleContainerInput", at = @At("HEAD"), cancellable = true)
+    private void froghelper$auctionProbe(int id, int slot, int button,
+            net.minecraft.world.inventory.ContainerInput input, Player player,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (ru.wilyfox.client.protocol.AuctionDebug.blockInput(id, slot)
+                || ru.wilyfox.client.protocol.AuctionBuyGuard.INSTANCE.block(id, slot)) ci.cancel();
+    }
+
     @Inject(method = "useItem(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;", at = @At("RETURN"))
     private void froghelper$trackWandUse(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
         track(player, hand, cir.getReturnValue());

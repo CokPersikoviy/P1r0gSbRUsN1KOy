@@ -26,6 +26,13 @@ public class RenderConfig {
     public int extraChatHistoryLines = 200;
     public boolean autoThanks = true;
     public boolean showCurrentServerInTab = true;
+    public boolean dungeonRewardAlerts = true;
+    public boolean commonDecorations = true;
+    public boolean sturdyDecorations = true;
+    public boolean largeSturdyDecorations = true;
+    public int commonColor = 0xFFFFCF24;
+    public int sturdyColor = 0xFFFFCF24;
+    public int largeSturdyColor = 0xFFFFCF24;
     public boolean dungeonDecorationHighlight = true;
     public boolean usefulItemsHighlight = true;
     public boolean showAlchemyIngredientMarkers = true;

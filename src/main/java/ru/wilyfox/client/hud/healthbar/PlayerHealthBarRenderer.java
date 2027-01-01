@@ -5,9 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -35,10 +33,14 @@ public final class PlayerHealthBarRenderer {
     private static final float PANEL_Z = 0.0f;
     private static final float ACCENT_Z = 0.001f;
     private static final float FILL_Z = 0.002f;
-    private static final float TEXT_Z = 0.004f;
+    private static final double MIN_SCALE_DEPTH = 2.0;
     private static final float OCCLUDED_BRIGHTNESS = 0.45f;
-    private static final class SeeThroughType {
-        private static final RenderType INSTANCE = createSeeThroughType();
+    // Vanilla debugQuads sorts each quad separately. A bar must retain the
+    // submission order of its background, fill, shadow and digit strokes.
+    static final class BarTypes {
+        static final RenderType VISIBLE = RenderTypeInvoker.froghelper$create("froghelper_health_bar",
+                RenderSetup.builder(RenderPipelines.DEBUG_QUADS).createRenderSetup());
+        private static final RenderType OCCLUDED = createSeeThroughType();
     }
 
     private static RenderType createSeeThroughType() {
@@ -68,9 +70,8 @@ public final class PlayerHealthBarRenderer {
     private static final java.util.Map<Player, long[]> VISIBILITY_CACHE = new java.util.IdentityHashMap<>();
     private static ClientLevel visibilityLevel;
     private static long lastVisibilityPruneMs;
-    private static final it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<net.minecraft.util.FormattedCharSequence> HEALTH_TEXT =
+    private static final it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<String> HEALTH_TEXT =
             new it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<>();
-    private static net.minecraft.locale.Language textLanguage;
 
     private PlayerHealthBarRenderer() {
     }
@@ -80,7 +81,6 @@ public final class PlayerHealthBarRenderer {
         lastVisibilityPruneMs = 0L;
         visibilityLevel = null;
         HEALTH_TEXT.clear();
-        textLanguage = null;
     }
 
     public static void render(PoseStack poseStack, SubmitNodeCollector collector, float partialTick) {
@@ -175,7 +175,9 @@ public final class PlayerHealthBarRenderer {
                 poseStack.pushPose();
                 poseStack.translate(x - cameraPos.x, y - cameraPos.y, z - cameraPos.z);
                 poseStack.mulPose(camera.rotation());
-                poseStack.scale(WORLD_SCALE, -WORLD_SCALE, WORLD_SCALE);
+                // Keep the entire billboard bounded even when the camera itself moves into a player.
+                float worldScale = WORLD_SCALE * (float) Math.min(1.0, depth / MIN_SCALE_DEPTH);
+                poseStack.scale(worldScale, -worldScale, worldScale);
 
                 try (ModProfiler.Scope renderBarScope = ModProfiler.getInstance().scope("render/PlayerHealthBarRenderer/renderBar")) {
                     renderHealthBar(poseStack, collector, target, distanceAlpha, occluded);
@@ -201,9 +203,14 @@ public final class PlayerHealthBarRenderer {
 
     private static boolean crossesCamera(Player target, Vec3 camera, double x, double y, double z) {
         Vec3 destination = target.isInterpolating() ? target.getInterpolation().position() : target.position();
-        double actual = camera.distanceToSqr(destination);
-        return actual > FADE_START_DISTANCE * FADE_START_DISTANCE
-                && camera.distanceToSqr(x, y, z) * 4 < actual;
+        // The destination may itself be close, or behind the camera. Check the
+        // motion of the player, not just the distance of the final position.
+        double jump = destination.distanceToSqr(target.xOld, target.yOld, target.zOld);
+        if (jump < 4.0) return false;
+        double eyeY = camera.y - target.getEyeHeight();
+        return destination.distanceToSqr(x, y, z) > 1.0
+                && destination.distanceToSqr(camera.x, eyeY, camera.z) >
+                Mth.lengthSquared(camera.x - x, eyeY - y, camera.z - z);
     }
 
     private static void renderHealthBar(
@@ -261,7 +268,13 @@ public final class PlayerHealthBarRenderer {
         int capturedPanelColor = panelColor;
         int capturedAccentColor = accentColor;
         int capturedFillColor = fillColor;
-        collector.submitCustomGeometry(poseStack, occluded ? SeeThroughType.INSTANCE : RenderTypes.debugQuads(),
+        // A separate deferred font pass can survive when another player's
+        // billboard wins the depth test. Submit one immutable label + bar instead.
+        String label = config.showNumericHp ? healthText(health, maxHealth) : null;
+        int labelColor = applyAlpha(occluded ? scaleRgb(WidgetTheme.TEXT_SOFT, OCCLUDED_BRIGHTNESS)
+                : WidgetTheme.TEXT_SOFT, finalAlpha);
+        int shadowColor = occluded ? 0 : scaleRgb(labelColor, 0.25f);
+        collector.submitCustomGeometry(poseStack, occluded ? BarTypes.OCCLUDED : BarTypes.VISIBLE,
                 (pose, vertexConsumer) -> {
                     Matrix4f matrix = pose.pose();
                     fillQuad(vertexConsumer, matrix, x1 - bgPadding, y1 - bgPadding, x2 + bgPadding, y2 + bgPadding, PANEL_Z, capturedPanelColor);
@@ -269,75 +282,47 @@ public final class PlayerHealthBarRenderer {
                     if (fillWidth > 0) {
                         fillQuad(vertexConsumer, matrix, x1, y1, fillEndX, y2, FILL_Z, capturedFillColor);
                     }
+                    if (label != null) {
+                        drawDigits(vertexConsumer, matrix, label, barWidth, barHeight, y1, labelColor, shadowColor);
+                    }
                 });
-
-        if (config.showNumericHp) {
-            ModProfiler.getInstance().incrementCounter("render/PlayerHealthBarRenderer/numeric/enabled");
-            renderHealthText(
-                    poseStack,
-                    collector,
-                    health,
-                    maxHealth,
-                    barWidth,
-                    barHeight,
-                    y1,
-                    finalAlpha,
-                    occluded
-            );
-        }
         }
     }
 
-    private static void renderHealthText(
-            PoseStack poseStack,
-            SubmitNodeCollector collector,
-            float health,
-            float maxHealth,
-            int barWidth,
-            int barHeight,
-            int barY,
-            float alpha,
-            boolean occluded
-    ) {
-        Minecraft minecraft = Minecraft.getInstance();
-        Font font = minecraft.font;
-        var sequence = healthText(health, maxHealth);
-        // Measure with the current font so a resource-pack reload cannot retain old glyph widths.
-        int textWidth = font.width(sequence);
-        if (textWidth <= 0) {
-            return;
-        }
+    // Rectangular strokes in a five-by-seven grid, followed by the slash.
+    // Each group of four coordinates represents left, top, right, bottom.
+    private static final int[][] DIGITS = {
+            {1,0,4,1, 0,1,1,6, 4,1,5,6, 1,6,4,7},
+            {1,1,2,2, 2,0,3,6, 0,6,5,7},
+            {1,0,4,1, 0,1,1,2, 4,1,5,3, 3,3,4,4, 2,4,3,5, 1,5,2,6, 0,6,5,7},
+            {0,0,4,1, 4,1,5,3, 2,3,4,4, 4,4,5,6, 0,6,4,7},
+            {3,0,4,7, 2,1,3,2, 1,2,2,3, 0,3,1,4, 0,4,3,5, 4,4,5,5},
+            {0,0,5,1, 0,1,1,3, 1,2,4,3, 4,3,5,6, 0,6,4,7},
+            {1,0,4,1, 0,1,1,6, 1,3,4,4, 4,4,5,6, 1,6,4,7},
+            {0,0,5,1, 4,1,5,2, 3,2,4,3, 2,3,3,4, 1,4,2,7},
+            {1,0,4,1, 0,1,1,3, 4,1,5,3, 1,3,4,4, 0,4,1,6, 4,4,5,6, 1,6,4,7},
+            {1,0,4,1, 0,1,1,3, 1,3,4,4, 4,1,5,6, 1,6,4,7},
+            {4,0,5,2, 3,2,4,3, 2,3,3,4, 1,4,2,5, 0,5,1,7}
+    };
 
-        float availableWidth = Math.max(1.0F, barWidth - 2.0F);
-        float availableHeight = Math.max(1.0F, barHeight - 1.0F);
-        float textScale = Math.min(
-                availableWidth / textWidth,
-                availableHeight / font.lineHeight
-        );
-        if (textScale <= 0.0F) {
-            return;
+    private static void drawDigits(VertexConsumer out, Matrix4f matrix, String label, int width, int height,
+                                   int top, int color, int shadow) {
+        float pixel = Math.min((width-2f)/(6*label.length()), (height-1f)/9);
+        float start = -3f*pixel*label.length();
+        float y = top + (height-8*pixel)/2;
+        for (int pass = shadow == 0 ? 1 : 0; pass <= 1; pass++) {
+            float offset = pass == 0 ? pixel : 0;
+            int tint = pass == 0 ? shadow : color;
+            for (int i = 0; i < label.length(); i++) {
+                char c = label.charAt(i);
+                int[] glyph = DIGITS[c == '/' ? 10 : c-'0'];
+                float x = start + i*6*pixel + offset;
+                for (int j = 0; j < glyph.length; j += 4) {
+                    fillQuad(out, matrix, x + glyph[j]*pixel, y + offset + glyph[j+1]*pixel,
+                            x + glyph[j+2]*pixel, y + offset + glyph[j+3]*pixel, FILL_Z, tint);
+                }
+            }
         }
-
-        float renderedWidth = textWidth * textScale;
-        float renderedHeight = font.lineHeight * textScale;
-        float textX = -renderedWidth / 2.0F;
-        float textY = barY + (barHeight - renderedHeight) / 2.0F;
-        int textColor = applyAlpha(WidgetTheme.TEXT_SOFT, alpha);
-        if (occluded) {
-            textColor = scaleRgb(textColor, OCCLUDED_BRIGHTNESS);
-        }
-
-        poseStack.pushPose();
-        poseStack.translate(textX, textY, TEXT_Z);
-        poseStack.scale(textScale, textScale, 1.0F);
-        // Use the bar's depth policy even while the cached visibility result is stale.
-        // An unconditional see-through pass leaves floating numbers behind terrain.
-        // Draw the label after the translucent panel so the fill does not cover it.
-        collector.order(1).submitText(poseStack, 0, 0, sequence, !occluded,
-                occluded ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL,
-                0xF000F0, textColor, 0, 0);
-        poseStack.popPose();
-        ModProfiler.getInstance().incrementCounter("render/PlayerHealthBarRenderer/numeric/queued");
     }
 
     static String formatHealth(float health, float maxHealth) {
@@ -346,19 +331,14 @@ public final class PlayerHealthBarRenderer {
         return current + "/" + maximum;
     }
 
-    static net.minecraft.util.FormattedCharSequence healthText(float health, float maxHealth) {
-        var language = net.minecraft.locale.Language.getInstance();
-        if (textLanguage != language) {
-            HEALTH_TEXT.clear();
-            textLanguage = language;
-        }
+    private static String healthText(float health, float maxHealth) {
         int current = Math.max(0, Mth.ceil(health));
         int maximum = Math.max(1, Mth.ceil(maxHealth));
         long key = ((long) current << 32) | Integer.toUnsignedLong(maximum);
         var sequence = HEALTH_TEXT.getAndMoveToLast(key);
         if (sequence == null) {
             try (var ignored = ModProfiler.getInstance().scope("render/PlayerHealthBarRenderer/numeric/prepare")) {
-                sequence = net.minecraft.network.chat.Component.literal(current + "/" + maximum).getVisualOrderText();
+                sequence = formatHealth(health, maxHealth);
             }
             if (HEALTH_TEXT.size() >= 256) HEALTH_TEXT.removeFirst();
             HEALTH_TEXT.put(key, sequence);
@@ -366,7 +346,7 @@ public final class PlayerHealthBarRenderer {
         return sequence;
     }
 
-    private static void fillQuad(VertexConsumer vertexConsumer, Matrix4f matrix, int x1, int y1, int x2, int y2, float z, int argb) {
+    private static void fillQuad(VertexConsumer vertexConsumer, Matrix4f matrix, float x1, float y1, float x2, float y2, float z, int argb) {
         int a = (argb >> 24) & 0xFF;
         int r = (argb >> 16) & 0xFF;
         int g = (argb >> 8) & 0xFF;

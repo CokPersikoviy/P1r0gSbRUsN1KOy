@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import ru.wilyfox.client.profiler.ProfilerDebugCommand;
 import ru.wilyfox.client.protocol.ProtocolDebugCommand;
+import ru.wilyfox.client.protocol.AuctionDebug;
 
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
@@ -19,7 +20,17 @@ public final class FhCommands {
     }
 
     public static void register() {
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> AuctionDebug.stop());
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(AuctionDebug::tick);
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+            dispatcher.register(literal("fhauctiondebug")
+                    .then(literal("probe").executes(ctx -> {
+                        ctx.getSource().sendFeedback(net.minecraft.network.chat.Component.literal(AuctionDebug.startProbe()));
+                        return 1;
+                    })).executes(ctx -> {
+                ctx.getSource().sendFeedback(net.minecraft.network.chat.Component.literal(AuctionDebug.toggle()));
+                return 1;
+            }));
             dispatcher.register(literal("fhcombo").executes(ctx -> {
                 long total = ru.wilyfox.client.protocol.DiamondWorldProtocolClient.currentComboTotal();
                 ctx.getSource().sendFeedback(net.minecraft.network.chat.Component.literal(total < 0

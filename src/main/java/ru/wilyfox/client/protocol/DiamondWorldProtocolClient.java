@@ -219,6 +219,8 @@ public final class DiamondWorldProtocolClient {
         return STATE.clanSiegePosition;
     }
 
+    public static DwWorldData worldData() { return STATE.worldData; }
+
     public static String getCurrentGameLocation() {
         return STATE.currentGameLocation != null ? STATE.currentGameLocation.id() : null;
     }
